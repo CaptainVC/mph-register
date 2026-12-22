@@ -235,7 +235,7 @@ function textSuggestions(names, text) {
 }
 
 function attachSuggestions(input, suggest, {
-  onPick, acceptOnTab, handleEnter = true, cancelOnEscape = false, requireNavigation = false, hideWhenEmpty = false,
+  onPick, acceptOnTab, handleEnter = true, cancelOnEscape = false, requireNavigation = false, hideWhenEmpty = false, showAllOnClick = false,
 } = {}) {
   const popup = createDropdownList(input, {
     searchable: true,
@@ -250,7 +250,7 @@ function attachSuggestions(input, suggest, {
     else popup.show(choices, index);
   };
   const open = () => show(suggest(input.value), requireNavigation ? -1 : 0);
-  input.addEventListener("click", () => { if (!popup.isOpen()) open(); });
+  input.addEventListener("click", () => { if (!popup.isOpen()) show(suggest(showAllOnClick ? "" : input.value), requireNavigation ? -1 : 0); });
   input.addEventListener("input", open);
   input.addEventListener("keydown", (event) => {
     const expanded = popup.isOpen();
