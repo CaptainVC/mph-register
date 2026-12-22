@@ -201,10 +201,17 @@ $("aawakImportFile").addEventListener("change", () => {
   $("aawakImportRun").disabled = true;
   $("aawakImportResult").replaceChildren();
 });
+$("aawakImportCancel").addEventListener("click", () => {
+  $("aawakImportFile").value = "";
+  $("aawakImportRun").disabled = true;
+  $("aawakImportResult").replaceChildren();
+  aawakState.importReport = null;
+});
 $("aawakImportCheck").addEventListener("click", async () => {
   if (!$("aawakImportFile").files[0]) { toast("Choose an Aawak workbook first.", "err"); return; }
   $("aawakImportCheck").disabled = true;
   $("aawakImportRun").disabled = true;
+  $("aawakImportCancel").disabled = true;
   importBusy($("aawakImportResult"), "Checking the Aawak workbook…");
   try {
     const report = await sendAawakImport(false);
@@ -216,11 +223,13 @@ $("aawakImportCheck").addEventListener("click", async () => {
     toast(errorText(error), "err");
   } finally {
     $("aawakImportCheck").disabled = false;
+    $("aawakImportCancel").disabled = false;
   }
 });
 $("aawakImportRun").addEventListener("click", async () => {
   $("aawakImportCheck").disabled = true;
   $("aawakImportRun").disabled = true;
+  $("aawakImportCancel").disabled = true;
   importBusy($("aawakImportResult"), "Importing the Aawak workbook…");
   try {
     const report = await sendAawakImport(true);
@@ -236,5 +245,6 @@ $("aawakImportRun").addEventListener("click", async () => {
     toast(errorText(error), "err");
   } finally {
     $("aawakImportCheck").disabled = false;
+    $("aawakImportCancel").disabled = false;
   }
 });
