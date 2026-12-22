@@ -153,9 +153,15 @@ async function seed() {
     await page.locator("#makeBills").click();
     await drafts.nth(2).waitFor();
 
+    await page.locator("#draftBillDate0").fill("20/11/2026");
+    await page.locator("#draftPeriodFrom0").fill("15/10/2026");
+    await page.locator("#draftPeriodTo1").fill("15/12/2026");
     await (await row(0, "D1")).locator(".g-lot").fill("EDITED LOT");
     await (await row(0, "D1")).locator(".g-lot").press("Tab");
     await move(0, "D1", 2);
+    assert.equal(await page.locator("#draftBillDate0").evaluate((input) => input.value), "2026-11-20");
+    assert.equal(await page.locator("#draftPeriodFrom0").evaluate((input) => input.value), "2026-10-15");
+    assert.equal(await page.locator("#draftPeriodTo1").evaluate((input) => input.value), "2026-12-15");
     const separateSubtotal = drafts.nth(2).locator(".k-detail + .k-priced");
     assert.equal(await separateSubtotal.locator(".g-finish").inputValue(), "MOVE FINISH");
     assert.equal(await separateSubtotal.locator(".g-rate").inputValue(), "100");
@@ -199,6 +205,9 @@ async function seed() {
     const saved = (await call("/api/invoices")).filter(forSisters).sort((a, b) => a.id - b.id);
     assert.equal(saved.length, 2);
     const actual = await Promise.all(saved.map(({ id }) => call(`/api/invoices/${id}`)));
+    assert.deepEqual(actual.map(({ billDate, periodFrom, periodTo }) => [billDate, periodFrom, periodTo]), [
+      ["2026-11-20", "2026-10-15", "2026-11-30"], ["2026-11-30", "2026-11-01", "2026-12-15"],
+    ]);
     const links = (bill) => bill.lines.flatMap(({ entryIds }) => entryIds).sort((a, b) => a - b);
     assert.deepEqual(links(actual[0]), [...entries.slice(0, 4), entries[8]]);
     assert.deepEqual(links(actual[1]), entries.slice(4, 8));

@@ -195,6 +195,8 @@ table.bill-grid .kind-select { width: 92px; height: 32px; font-size: 14px; paddi
 .bill-no-hint { font-size: 13px; }
 .bill-discount-hint { font-size: 13px; }
 .bill-discount-input:invalid { border-color: var(--err); }
+.draft-dates { margin: 0 0 12px; }
+.draft-dates-hint { font-size: 13px; margin-top: 4px; }
 .bill-no-problem { color: var(--err); font-weight: 600; flex-basis: 100%; }
 .bill-no-problem:empty { display: none; }
 button.draft-recipient[data-dropdown] { width: auto; max-width: min(100%, 32rem); font: inherit; color: inherit; }

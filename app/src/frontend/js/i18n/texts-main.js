@@ -323,6 +323,7 @@ Object.assign(window.mphI18n.exact, {
   "Bill date": "बिल Date",
   "Period from": "Period से",
   "Period to": "Period तक",
+  "These dates print on this bill. Changing the period does not change the selected entries.": "ये Dates इसी बिल पर छपेंगी। Period बदलने से चुनी हुई Entries नहीं बदलेंगी।",
   "Entries from": "Entries से",
   "Entries to": "Entries तक",
   "Review before saving.": "Save करने से पहले बिल Check करें।",
