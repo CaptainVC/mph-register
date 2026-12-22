@@ -25,6 +25,13 @@ async function seed() {
     name: "REFRESH STYLE", gpnColumn: "gatePass", dnColumn: "designNo", lotColumn: "lotNo",
     lines: "onePerEntry", order: "inward", combineSmallEntries: false,
   });
+  for (const name of ["LIST TEST STYLE", "LIST EMPTY STYLE"]) await call("/api/masters/style", "POST", {
+    name, gpnColumn: "gatePass", dnColumn: "designNo", lotColumn: "lotNo",
+    lines: "onePerEntry", order: "inward", combineSmallEntries: false,
+  });
+  for (let i = 34; i >= 0; i--) await call("/api/masters/party", "POST", {
+    name: `LIST TEST PARTY ${String(i).padStart(2, "0")}`, active: i !== 34, discount: 0, billingStyle: "LIST TEST STYLE", color: "black",
+  });
   await call("/api/masters/party", "POST", { name: PARTY, active: true, discount: 0, billingStyle: "REFRESH STYLE", color: "black", rates: { [FINISH]: 100 } });
   for (const inwardNo of [9701, 9702, 9703]) await call("/api/entries", "POST", {
     registerMonth: "2026-11", inwardNo, entryDate: "2026-11-02", party: PARTY, designNo: `D${inwardNo}`, lotNo: `L${inwardNo}`,
@@ -103,6 +110,7 @@ async function seed() {
     await page.locator("#firm-name").fill("REFRESH TEST FIRM");
     await page.locator("#firm-homeStateCode").fill("08");
     await page.locator("#rule-rowsPerBill").fill("10");
+    await page.locator("#feature-billing-styles").check();
     await Promise.all([
       page.waitForResponse((response) => response.url().endsWith("/api/settings") && response.request().method() === "PUT" && response.ok()),
       page.locator("#firm-save").click(),
@@ -162,6 +170,31 @@ async function seed() {
     await page.locator('[data-view="bills"]').click();
     await page.waitForFunction(() => document.querySelector("#candidateHead .bill-party-alert")?.textContent.includes("No bill needed"));
     assert.equal(await page.locator("#makeBills").isDisabled(), true);
+
+    await page.locator('[data-view="masters"]').click();
+    await page.locator('.subtab[data-sub="styles"]').click();
+    await page.locator('#styleTable tr[data-style="LIST TEST STYLE"]').click();
+    const list = page.locator("#styleForm .style-party-list");
+    const search = page.locator("#style-party-search");
+    const names = await list.locator("li").allTextContents();
+    assert.equal(names.length, 35, "all parties are listed, including inactive ones");
+    assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));
+    assert.equal(await list.evaluate((node) => node.scrollHeight > node.clientHeight), true, "long lists scroll");
+    await search.fill("party 34");
+    assert.deepEqual(await list.locator("li:visible").allTextContents(), ["LIST TEST PARTY 34"]);
+    assert.equal(await page.locator("#styleForm").getAttribute("data-dirty"), "", "searching is not an edit");
+    await search.press("Enter");
+    assert.equal(await page.locator("#styleDrawer").isVisible(), true);
+    await search.fill("nothing matches");
+    assert.equal(await list.isVisible(), false);
+    assert.equal(await page.locator("#styleForm", { hasText: "No parties match your search." }).count(), 1);
+    await search.fill("");
+    assert.equal(await list.locator("li:visible").count(), 35);
+    await page.locator("#styleDrawer .drawer-head button").click();
+    assert.equal(await page.locator("#appDialog").isVisible(), false, "closing after searching does not prompt to discard");
+    await page.locator('#styleTable tr[data-style="LIST EMPTY STYLE"]').click();
+    assert.equal(await page.locator("#style-party-search").count(), 0, "unused styles have no party list");
+    await page.locator("#styleDrawer .drawer-head button").click();
     assert.deepEqual(errors, []);
     console.log("PASS: master changes refresh selected billing and register data; party and rates save together.");
   } finally {

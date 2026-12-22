@@ -4,6 +4,9 @@
 .party-name, .finish-name { font-weight: 700; }
 .sister-list { display: flex; flex-direction: column; gap: 2px; max-height: 50vh; overflow-y: auto; margin: 8px 0; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 8px; }
 .sister-row { flex-wrap: wrap; }
+.style-party-list { max-height: 240px; overflow-y: auto; margin: 0; padding: 0; list-style: none; border: 1px solid var(--input-border); border-radius: 8px; }
+.style-party-list li { padding: 8px 12px; overflow-wrap: anywhere; }
+.style-party-list li + li { border-top: 1px solid var(--line-soft); }
 .map-table td { padding: 4px 6px 4px 0; }
 .map-table [data-dropdown] { min-width: 185px; }
 .signature-preview { height: 60px; width: auto; padding: 4px; border: 1px dashed var(--input-border); border-radius: 6px; background: #fff; object-fit: contain; }
