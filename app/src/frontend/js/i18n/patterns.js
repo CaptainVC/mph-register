@@ -163,6 +163,8 @@
     [/^Cancel bill (.+)\?$/, (_, no) => `बिल ${no} Cancel करें?`],
     [/^Cancel bill (.+)\?\nThe number stays used and the bill is marked CANCELLED\. Its entries become unbilled so they can be billed again\.$/,
       (_, no) => `बिल ${no} Cancel करें?\n${EXACT["The number stays used and the bill is marked CANCELLED. Its entries become unbilled so they can be billed again."]}`],
+    [/^Release bill number (.+)\?$/, (_, no) => `बिल नंबर ${no} वापस लें?`],
+    [/^Released (.+)\. Next bill number: (\d+)\.$/, (_, no, next) => `${no} का नंबर वापस मिल गया। अगला बिल नंबर: ${next}।`],
     // Bill import & inward import
     [/^Imported ✓ ([\d,]+) bills$/, (_, n) => `Import हो गया ✓ ${n} बिल`],
     [/^Saved ✓ new links for ([\d,]+) bills$/, (_, n) => `Save हो गया ✓ ${n} बिलों के नए Links`],

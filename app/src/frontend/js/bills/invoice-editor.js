@@ -54,7 +54,7 @@ async function openInvoice(id) {
   const pdf = el("button", { type: "button", class: "secondary", id: "ie-pdf", text: "Save as PDF", onclick: (e) => downloadPdf([id], e.currentTarget) });
   // One simple Cancel button: if this is the latest app-made bill in the year, it is removed and its number becomes
   // free to reuse; otherwise it is marked CANCELLED so earlier bill numbers stay intact and it can be restored later.
-  const canReuseNumber = !!doc.undoSave?.allowed;
+  const canReuseNumber = doc.source === "app" && !!doc.undoSave?.allowed;
   const cancel = el("button", { type: "button", class: "danger", id: "ie-cancel", text: "Cancel this bill", onclick: async () => {
     cancel.disabled = true;
     try {
@@ -106,6 +106,42 @@ async function openInvoice(id) {
       cancel.disabled = false;
     }
   } });
+  const releaseImport = el("button", { type: "button", class: "danger", id: "ie-release-import", text: "Undo import & release number", onclick: async () => {
+    releaseImport.disabled = true;
+    try {
+      if (form.dataset.dirty) {
+        say("Save or discard your changes before releasing this number.", "warn");
+        return;
+      }
+      if (!(await showConfirm({
+        title: "Undo imported bill",
+        message: `Release bill number ${doc.invoiceNo}?`,
+        detail: "The bill will be removed from the app and cannot be restored here. Linked entries not billed elsewhere can be billed again. The number can be reused; you may need to type it manually. Your Excel file will not change, and the same unchanged file cannot be imported again. Only continue if this bill was never issued to a customer, reported for GST, or given an IRN.",
+        confirmText: "Never issued - release number",
+        cancelText: "Keep bill",
+        tone: "danger",
+      }))) return;
+      const result = await api(`/api/invoices/${id}/undo-save`, {
+        method: "POST", json: { neverIssued: true, token: doc.undoSave.token },
+      });
+      markSaved(form);
+      await closeDrawer($("invoiceDrawer"));
+      billsState.openInvoice = null;
+      await afterBulkChange();
+      toast(`Released ${result.invoiceNo}. Next bill number: ${result.nextSerial}.`);
+    } catch (error) {
+      if ($("invoiceDrawer").open) say(error.message, "err");
+      else await showAlert({
+        title: "Could not refresh bills",
+        message: error.message,
+        detail: "The imported bill was removed. Reopen Bills to refresh the lists.",
+        tone: "danger",
+      });
+    } finally {
+      releaseImport.disabled = false;
+    }
+  } });
+  releaseImport.disabled = !doc.undoSave?.allowed;
   const restore = el("button", { type: "button", id: "ie-restore", text: "Restore this bill", onclick: async () => {
     restore.disabled = true;
     try {
@@ -142,7 +178,9 @@ async function openInvoice(id) {
         text: doc.restore.reason || "Restoring puts the bill back as saved and marks its entries billed on it again.",
       })] : []),
     ],
-    actions: cancelled ? [restore, print, pdf, close] : [save, refresh, print, pdf, cancel, close],
+    actions: cancelled
+      ? [restore, print, pdf, ...(doc.source === "excel" ? [releaseImport] : []), close]
+      : [save, refresh, print, pdf, cancel, ...(doc.source === "excel" ? [releaseImport] : []), close],
   });
   form.querySelector(".drawer-foot").append(message);
   form.querySelector(".drawer-foot .form-message")?.remove();

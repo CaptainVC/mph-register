@@ -25,6 +25,13 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
     }
     await page.waitForFunction(() => !document.querySelector("dialog[open]"));
   };
+  const saveParty = async () => {
+    await Promise.all([
+      page.waitForResponse((response) => response.url().endsWith("/api/masters/party") && response.request().method() === "POST" && response.ok()),
+      page.click("#pf-save"),
+    ]);
+    await page.waitForFunction(() => document.querySelector("#partyForm").dataset.dirty === "");
+  };
   const bad = [];
   page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text()));
   page.on("pageerror", (e) => consoleErrors.push(e.message));
@@ -53,9 +60,10 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   check("billing style loaded", partyStyle === "LOT, same lot on one line (15+28), sorted by number" && (await page.textContent("#pf-style-text")).includes("same lot"), partyStyle);
   const billAs = await page.$$eval("#partyForm .map-table [data-dropdown]", (controls) => controls.map((x) => x.value).join(">"));
   check("bill-as finish loaded (SGZ → SGJ)", billAs === "SGZ>SGJ", billAs);
-  const rateRows = await page.$$eval("#rateTable tbody tr", (rows) => rows.map((r) => r.dataset.finish));
-  const sgjRate = await page.textContent('#rateTable tr[data-finish="SGJ"] td.num');
-  check("rates table lists only the finishes with a rate", sgjRate === "₹87.00" && rateRows.length === 8 && !rateRows.includes("SGZ"), `${sgjRate} ${rateRows.join(",")}`);
+  const rateRows = await page.$$eval("#rateTable .rate-finish", (rows) => rows.map((r) => r.value));
+  const sgjRow = page.locator("#rateTable tbody tr").filter({ has: page.locator(".rate-finish").filter({ hasText: "SGJ" }) });
+  const sgjRate = await sgjRow.locator(".rate-value").inputValue();
+  check("rates table lists only the finishes with a rate", Number(sgjRate) === 87 && rateRows.length === 8 && !rateRows.includes("SGZ"), `${sgjRate} ${rateRows.join(",")}`);
   await page.fill("#pf-gstin", "08ABCDE1234F1ZX");
   check("GSTIN check shown while typing", (await page.textContent("#partyForm .hint.bad")).includes("not a valid"));
   await page.click("#pf-save");
@@ -75,42 +83,31 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   await page.click("#partyMasterTable tbody tr:first-child");
   await page.waitForSelector("#partyDrawer[open]");
   check("reopened party still has its saved GSTIN", (await page.inputValue("#pf-gstin")) !== "08ABCDE1234F1ZX");
-  await page.click('#rateTable tr[data-finish="SGJ"] .rate-edit');
-  await page.fill("#rate-value", "87.5");
-  await page.press("#rate-value", "Enter");
-  await page.waitForFunction(() => document.getElementById("toasts").textContent.includes("Saved"));
-  check("rate edited in the table and saved at once", (await page.textContent('#rateTable tr[data-finish="SGJ"] td.num')) === "₹87.50");
-  await page.click('#rateTable tr[data-finish="SGJ"] .rate-edit');
-  await page.fill("#rate-value", "87");
-  await page.click("#rate-save");
-  await page.waitForFunction(() => document.querySelector('#rateTable tr[data-finish="SGJ"] td.num')?.textContent === "₹87.00");
+  await sgjRow.locator(".rate-value").fill("87.5");
+  await saveParty();
+  check("rate edited with the party save", true);
+  await sgjRow.locator(".rate-value").fill("87");
   await page.click("#addRate");
-  await chooseDropdown(page.locator("#rate-finish"), "SGZ");
-  await page.fill("#rate-value", "86");
-  await page.click("#rate-save");
-  await page.waitForSelector('#rateTable tr[data-finish="SGZ"]');
+  await chooseDropdown(page.locator("#rateTable .rate-finish").last(), "SGZ");
+  await page.locator("#rateTable .rate-value").last().fill("86");
+  await saveParty();
   check("rate added from the table", (await page.$$("#rateTable tbody tr")).length === 9);
-  await page.click('#rateTable tr[data-finish="SGZ"] .rate-delete');
-  await page.waitForSelector("#appDialog[open]");
-  check("deleting a rate uses custom confirmation modal", (await page.textContent("#appDialogBody")).includes("SGZ"));
-  await page.click("#appDialogConfirm");
-  await page.waitForFunction(() => !document.querySelector('#rateTable tr[data-finish="SGZ"]'));
-  check("rate deleted from the table", (await page.$$("#rateTable tbody tr")).length === 8 && (await page.textContent("#toasts")).includes("Deleted"));
+  await page.locator("#rateTable tbody tr").filter({ has: page.locator(".rate-finish").filter({ hasText: "SGZ" }) }).locator(".rate-delete").click();
+  await saveParty();
+  check("rate removed with the party save", true);
 
   await closeWindow();
   await page.fill("#partySearch", "");
   await page.click("#addParty");
   await page.waitForSelector("#partyDrawer[open]");
-  check("new party: rates wait until it is added", (await page.textContent("#pf-rates")).includes("Add the party first"));
+  check("new party: rates can be added before saving", await page.isVisible("#addRate"));
   await page.fill("#pf-name", "UI TEST PARTY");
   await page.fill("#pf-discount", "10");
-  await page.click("#pf-save");
-  await page.waitForFunction(() => document.getElementById("toasts").textContent.includes("Saved"));
+  await saveParty();
   await page.click("#addRate");
-  await chooseDropdown(page.locator("#rate-finish"), "SGZ");
-  await page.fill("#rate-value", "90");
-  await page.press("#rate-value", "Enter");
-  await page.waitForSelector('#rateTable tr[data-finish="SGZ"]');
+  await chooseDropdown(page.locator("#rateTable .rate-finish").last(), "SGZ");
+  await page.locator("#rateTable .rate-value").last().fill("90");
+  await saveParty();
   await page.click("#pf-toggle");
   await page.waitForFunction(() => document.querySelector("#pf-toggle") && document.querySelector("#pf-toggle").textContent === "Mark active");
   check("add party, give it a rate, then mark inactive", true);

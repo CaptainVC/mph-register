@@ -64,6 +64,7 @@ function openPartyForm(party) {
   const save = el("button", { type: "submit", id: "pf-save", text: party ? "Save changes" : "Add party" });
   const toggle = party ? el("button", { type: "button", class: "secondary", id: "pf-toggle", text: p.active ? "Mark inactive" : "Mark active" }) : "";
   const close = el("button", { type: "button", class: "ghost", text: "Close", onclick: () => closeDrawer($("partyDrawer")) });
+  const rates = ratesSection(p, form);
 
   drawerForm(form, {
     key: `party:${p.name}`,
@@ -93,7 +94,7 @@ function openPartyForm(party) {
         el("table", { class: "map-table" }, [mapRows]),
         el("div", {}, [el("button", { type: "button", class: "secondary small", text: "+ Add bill-as finish", onclick: () => { addMapRow(); form.dataset.dirty = "1"; } })]),
       ]),
-      ratesSection(party),
+      rates.node,
     ],
     actions: [save, toggle, close],
   });
@@ -104,10 +105,15 @@ function openPartyForm(party) {
       const [a, b] = tr.querySelectorAll("[data-dropdown]");
       if (a.value && b.value) billAs[a.value] = b.value;
     }
+    const rateValues = rates.read();
+    if (rateValues.error) {
+      formMessage(form, [rateValues.error]);
+      return;
+    }
     const payload = {
       originalName: mastersState.editingParty, name: name.value, active: active.checked, address: address.value, state: stateInput.value,
       gstin: gstin.value, discount: discount.value === "" ? null : Number(discount.value), color: color.select.value,
-      sisterGroup: sisterGroup.value, billingStyle: style.value, billBeforeDispatch: beforeDispatch.checked, noBillNeeded: noBill.checked, billAs,
+      sisterGroup: sisterGroup.value, billingStyle: style.value, billBeforeDispatch: beforeDispatch.checked, noBillNeeded: noBill.checked, billAs, rates: rateValues.rates,
     };
     if (party && party.name !== payload.name.trim().replace(/\s+/g, " ") && party.entries > 0
         && !(await showConfirm({
@@ -120,6 +126,7 @@ function openPartyForm(party) {
     save.disabled = true;
     try {
       const saved = await api("/api/masters/party", { method: "POST", json: payload });
+      if (party && billsState.party === party.name) billsState.party = saved.name;
       await Promise.all([loadFullMasters(), loadMasters()]);
       renderPartyMasters();
       openPartyForm(mastersState.data.parties.find((x) => x.name === saved.name));
@@ -134,109 +141,55 @@ function openPartyForm(party) {
   openDrawer($("partyDrawer"), name);
 }
 
-// Rates: only the finishes this party has a rate for; each add, edit or delete is saved at once.
-function ratesSection(party) {
-  const wrap = el("section", { class: "section", id: "pf-rates", "data-instant": "" });
-  if (!party) {
-    wrap.append(el("div", { class: "section-head" }, [el("h3", { text: "Rates (₹ per THAN)" })]),
-      el("p", { class: "muted", text: "Add the party first, then add its rates here." }));
-    return wrap;
-  }
-  let editing = null;
-  const message = el("span", { class: "message", id: "rate-message" });
-  const say = (text, kind) => { message.textContent = text; message.className = `message ${kind || ""}`; };
-  const current = () => mastersState.data.parties.find((x) => x.name === party.name) || party;
-  const groupOf = (finish) => mastersState.data.finishes.find((f) => f.name.toLowerCase() === finish.toLowerCase())?.group || "";
-
-  const afterChange = (saved, text) => {
-    replaceParty(saved);
-    markRow("partyMasterTable", "data-party", party.name);
-    editing = null;
-    render();
-    toast(text);
-  };
-
-  const viewRow = (finish, rate) => el("tr", { "data-finish": finish }, [
-    el("td", { class: "left", text: finish }),
-    el("td", { class: "left muted", text: groupOf(finish) }),
-    el("td", { class: "num", text: money(rate) }),
-    el("td", { class: "cell-actions" }, [
-      el("button", { type: "button", class: "link edit rate-edit", text: "Edit", onclick: () => { editing = finish; render(); } }),
-      el("button", { type: "button", class: "link rate-delete", text: "Delete", onclick: async () => {
-        if (!(await showConfirm({
-          title: "Delete rate",
-          message: `Delete the ${finish} rate (${money(rate)}) of ${party.name}?`,
-          confirmText: "Delete",
-          cancelText: "Cancel",
-          tone: "danger",
-        }))) return;
-        try {
-          afterChange(await api(`/api/masters/party/rate?party=${encodeURIComponent(party.name)}&finish=${encodeURIComponent(finish)}`, { method: "DELETE" }), `Deleted the ${finish} rate ✓`);
-        } catch (error) {
-          say(errorsOf(error).join(" "), "err");
-        }
-      } }),
-    ]),
-  ]);
-
-  const editRow = (finish, rate) => {
-    const rated = new Set(Object.keys(current().rates).map((f) => f.toLowerCase()));
-    const choices = mastersState.data.finishes
-      .filter((f) => f.name === finish || !rated.has(f.name.toLowerCase()))
-      .filter((f) => f.active || f.name === finish)
-      .map((f) => [f.name, f.name]);
-    const finishSelect = dropdownOf([["", "— choose finish —"], ...choices], finish);
-    finishSelect.id = "rate-finish";
-    const rateInput = el("input", { type: "number", min: "0.01", step: "0.01", id: "rate-value", placeholder: "₹ per THAN" });
-    rateInput.value = rate ?? "";
-    const saveRate = async () => {
-      try {
-        const saved = await api("/api/masters/party/rate", { method: "PUT", json: {
-          party: party.name, finish: finishSelect.value, originalFinish: finish || null, rate: rateInput.value === "" ? null : Number(rateInput.value),
-        } });
-        afterChange(saved, `Saved the ${finishSelect.value} rate ✓`);
-      } catch (error) {
-        say(errorsOf(error).join(" "), "err");
-      }
-    };
-    const cancelEdit = () => { editing = null; render(); say("", ""); };
-    for (const control of [finishSelect, rateInput]) {
-      control.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") { event.preventDefault(); saveRate(); }
-        if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); cancelEdit(); }
-      });
-    }
-    return el("tr", { class: "editing" }, [
-      el("td", {}, [finishSelect]),
-      el("td", { class: "muted", text: finish ? groupOf(finish) : "" }),
-      el("td", { class: "num" }, [rateInput]),
-      el("td", { class: "cell-actions" }, [
-        el("button", { type: "button", class: "small", id: "rate-save", text: "Save", onclick: saveRate }),
-        el("button", { type: "button", class: "link edit", text: "Cancel", onclick: cancelEdit }),
-      ]),
+// Rate edits stay in the form until the party and all its rates are saved together.
+function ratesSection(party, form) {
+  const body = el("tbody");
+  const addRow = (finish = "", rate = "") => {
+    const choices = mastersState.data.finishes.filter((f) => f.active || f.name === finish).map((f) => [f.name, f.name]);
+    const finishSelect = dropdownOf([["", "— choose finish —"], ...choices], finish, { class: "rate-finish", "aria-label": "Finish" });
+    const rateInput = el("input", { type: "number", min: "0.01", step: "0.01", class: "rate-value", placeholder: "₹ per THAN", "aria-label": "Rate" });
+    rateInput.value = rate;
+    const group = el("td", { class: "muted" });
+    const showGroup = () => { group.textContent = mastersState.data.finishes.find((f) => f.name === finishSelect.value)?.group || ""; };
+    finishSelect.addEventListener("input", showGroup);
+    showGroup();
+    const row = el("tr", {}, [
+      el("td", {}, [finishSelect]), group, el("td", { class: "num" }, [rateInput]),
+      el("td", { class: "cell-actions" }, [el("button", { type: "button", class: "link rate-delete", text: "Remove", onclick: () => {
+        row.remove(); form.dataset.dirty = "1";
+      } })]),
     ]);
+    body.append(row);
+    return finishSelect;
   };
-
-  function render() {
-    const rows = Object.entries(current().rates).sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
-    const body = el("tbody");
-    for (const [finish, rate] of rows) body.append(editing === finish ? editRow(finish, rate) : viewRow(finish, rate));
-    if (editing === "") body.append(editRow("", null));
-    const table = el("table", { class: "mini", id: "rateTable" }, [
-      el("colgroup", {}, [el("col", { style: "width: 34%" }), el("col", { style: "width: 22%" }), el("col", { style: "width: 22%" }), el("col")]),
-      el("thead", {}, [el("tr", {}, [el("th", { text: "FINISH" }), el("th", { text: "GROUP" }), el("th", { class: "num", text: "RATE (₹ PER THAN)" }), el("th", { text: "" })])]), body]);
-    if (!rows.length && editing !== "") table.append(el("caption", { text: "No rates yet — bills for this party need at least one." }));
-    const add = el("button", { type: "button", class: "secondary small", id: "addRate", text: "+ Add rate", onclick: () => { editing = ""; render(); } });
-    add.disabled = editing !== null;
-    wrap.replaceChildren(
-      el("div", { class: "section-head" }, [el("h3", { text: `Rates (₹ per THAN) — ${num(rows.length)} finish${rows.length === 1 ? "" : "es"}` }), el("span", { class: "muted", text: "Each change is saved at once" })]),
-      table,
-      el("div", { class: "actions" }, [add, message]));
-    if (editing !== null) (wrap.querySelector("#rate-finish")?.value ? wrap.querySelector("#rate-value") : wrap.querySelector("#rate-finish"))?.focus();
-  }
-
-  render();
-  return wrap;
+  for (const [finish, rate] of Object.entries(party.rates || {}).sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))) addRow(finish, rate);
+  const table = el("table", { class: "mini", id: "rateTable" }, [
+    el("colgroup", {}, [el("col", { style: "width: 34%" }), el("col", { style: "width: 22%" }), el("col", { style: "width: 22%" }), el("col")]),
+    el("thead", {}, [el("tr", {}, [el("th", { text: "FINISH" }), el("th", { text: "GROUP" }), el("th", { class: "num", text: "RATE (₹ PER THAN)" }), el("th", { text: "" })])]), body,
+  ]);
+  const node = el("section", { class: "section", id: "pf-rates" }, [
+    el("div", { class: "section-head" }, [el("h3", { text: "Rates (₹ per THAN)" }), el("span", { class: "muted", text: "Rates are saved together with the party." })]),
+    table,
+    el("button", { type: "button", class: "secondary small", id: "addRate", text: "+ Add rate", onclick: () => {
+      form.dataset.dirty = "1"; addRow().focus();
+    } }),
+  ]);
+  return {
+    node,
+    read: () => {
+      const rates = {};
+      const seen = new Set();
+      for (const row of body.children) {
+        const finish = row.querySelector(".rate-finish").value;
+        const value = row.querySelector(".rate-value").value;
+        if (!finish || value === "") return { error: "Choose a finish and enter a rate for every row." };
+        if (seen.has(finish.toLowerCase())) return { error: "Choose each finish only once." };
+        seen.add(finish.toLowerCase());
+        rates[finish] = Number(value);
+      }
+      return { rates };
+    },
+  };
 }
 
 function gstinValid(g) {
