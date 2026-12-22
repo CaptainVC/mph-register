@@ -238,13 +238,13 @@ public sealed class ApiDashboardTests(DashboardApiFactory factory) : IClassFixtu
         var script = await app.GetStringAsync(new Uri("/js/dashboard/data.js", UriKind.Relative));
         Assert.Contains("/api/dashboard", script, StringComparison.Ordinal);
 
-        Assert.True((await app.Get("/api/info").Ok()).GetProperty("showDashboard").GetBoolean());
-        var saved = await app.Put("/api/settings", new { display = new DisplaySettings { ShowDashboard = false } }).Ok();
-        Assert.False(saved.GetProperty("display").GetProperty("showDashboard").GetBoolean());
         Assert.False((await app.Get("/api/info").Ok()).GetProperty("showDashboard").GetBoolean());
-        Assert.False(factory.ConfigOnDisk.Display.ShowDashboard);
-        await app.Put("/api/settings", new { display = new DisplaySettings() }).Ok();
+        var saved = await app.Put("/api/settings", new { display = new DisplaySettings { ShowDashboard = true } }).Ok();
+        Assert.True(saved.GetProperty("display").GetProperty("showDashboard").GetBoolean());
         Assert.True((await app.Get("/api/info").Ok()).GetProperty("showDashboard").GetBoolean());
+        Assert.True(factory.ConfigOnDisk.Display.ShowDashboard);
+        await app.Put("/api/settings", new { display = new DisplaySettings() }).Ok();
+        Assert.False((await app.Get("/api/info").Ok()).GetProperty("showDashboard").GetBoolean());
     }
 
     private static async Task<(DashboardFactsDto Facts, string Tag)> Facts(HttpClient app)

@@ -15,6 +15,10 @@ namespace MPHRegister.Data.Database;
 public interface IDatabaseInitializer
 {
     void Initialize();
+
+    void ApplyMigrations(SqliteConnection connection, bool keepExistingConfig);
+
+    (IReadOnlyList<string> Parties, IReadOnlyList<string> Finishes, IReadOnlyList<string> Transporters) RunPostLoadChecks(SqliteConnection connection);
 }
 
 /// <summary>
@@ -51,10 +55,26 @@ public sealed partial class DatabaseInitializer(DataOptions options, IConnection
             throw new DataFileException("This data file was created by a newer version of MPH Register. Use the newer app.");
         if (existed && !check && version < LatestVersion) backups.Backup(connection, "start");
 
+        ApplyMigrations(connection, hadConfig);
+
+        if (!config.FileExists && !(HasEntries(connection) && config.RestoreNewestBackup()))
+        {
+            config.Save(DefaultConfig.Skeleton());
+            if (HasEntries(connection)) config.AddNotices(["The config file was missing and no backup of it was found, so an empty one was started."]);
+        }
+        RunPostLoadChecks(connection);
+    }
+
+    public void ApplyMigrations(SqliteConnection connection, bool keepExistingConfig)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        var version = Convert.ToInt32(Scalar(connection, "PRAGMA user_version;"), CultureInfo.InvariantCulture);
+        if (version > LatestVersion)
+            throw new DataFileException("This data file was created by a newer version of MPH Register. Use the newer app.");
         foreach (var migration in Migrations().Where(m => m.Version > version).OrderBy(m => m.Version))
         {
             using var transaction = connection.BeginTransaction();
-            if (migration.Version == ConfigFileMigration) MoveListsToConfig(connection, transaction, hadConfig);
+            if (migration.Version == ConfigFileMigration) MoveListsToConfig(connection, transaction, keepExistingConfig);
             using (var command = connection.CreateCommand())
             {
                 command.Transaction = transaction;
@@ -72,14 +92,13 @@ public sealed partial class DatabaseInitializer(DataOptions options, IConnection
             }
             transaction.Commit();
         }
+    }
 
-        if (!config.FileExists && !(HasEntries(connection) && config.RestoreNewestBackup()))
-        {
-            config.Save(DefaultConfig.Skeleton());
-            if (HasEntries(connection)) config.AddNotices(["The config file was missing and no backup of it was found, so an empty one was started."]);
-        }
+    public (IReadOnlyList<string> Parties, IReadOnlyList<string> Finishes, IReadOnlyList<string> Transporters) RunPostLoadChecks(SqliteConnection connection)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
         MarkRepairsOnce(connection);
-        AddMissingNames(connection);
+        return AddMissingNames(connection);
     }
 
     /// <summary>
@@ -125,7 +144,7 @@ public sealed partial class DatabaseInitializer(DataOptions options, IConnection
     }
 
     /// <summary>Entries and bills may name parties or finishes the config file lacks (hand edits, an older file); they come back as inactive.</summary>
-    private void AddMissingNames(SqliteConnection connection)
+    private (IReadOnlyList<string> Parties, IReadOnlyList<string> Finishes, IReadOnlyList<string> Transporters) AddMissingNames(SqliteConnection connection)
     {
         var index = ConfigIndex.For(config.Current);
         var parties = connection.Query<string>("SELECT DISTINCT party FROM entries UNION SELECT DISTINCT party FROM invoices UNION SELECT DISTINCT party FROM arrivals;")
@@ -134,7 +153,7 @@ public sealed partial class DatabaseInitializer(DataOptions options, IConnection
             .Select(n => n.NormalizeName()).Where(n => n.Length > 0 && index.Finish(n) is null).Order(StringComparer.Ordinal).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var transporters = connection.Query<string>("SELECT DISTINCT transporter FROM arrivals UNION SELECT DISTINCT transporter FROM deleted_arrivals;")
             .Select(n => n.NormalizeName()).Where(n => n.Length > 0 && index.Transporter(n) is null).Order(StringComparer.Ordinal).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (parties.Count == 0 && finishes.Count == 0 && transporters.Count == 0) return;
+        if (parties.Count == 0 && finishes.Count == 0 && transporters.Count == 0) return ([], [], []);
         config.Update(c => c with
         {
             Parties = [.. c.Parties, .. parties.Select(n => new PartyConfig { Name = n, Active = false, BillingStyle = ConfigIndex.For(c).FallbackStyle.Name })],
@@ -146,6 +165,7 @@ public sealed partial class DatabaseInitializer(DataOptions options, IConnection
         if (transporters.Count > 0) added.Add($"{transporters.Count} lorry wala{(transporters.Count == 1 ? string.Empty : "s")} used by Aawak rows were not in the config file and were added as inactive: {string.Join(", ", transporters)}.");
         if (finishes.Count > 0) added.Add($"{finishes.Count} finish{(finishes.Count == 1 ? string.Empty : "es")} used by entries were not in the config file and were added as inactive: {string.Join(", ", finishes)}.");
         config.AddNotices(added);
+        return (parties, finishes, transporters);
     }
 
     private static bool HasEntries(SqliteConnection connection) =>

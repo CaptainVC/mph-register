@@ -3,6 +3,7 @@ namespace MPHRegister.Shared.Constants;
 public static class Limits
 {
     public const long MaxUploadBytes = 25 * 1024 * 1024;
+    public const long MaxDataFileBytes = 256 * 1024 * 1024;
     public const int BackupsToKeep = 30;
     public const int MaxBillRows = 60;
     public const int MinRowsPerBill = 5;

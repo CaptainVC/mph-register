@@ -1,4 +1,4 @@
-// Routed fixtures exercise the real bill drawer without changing production data.
+// Routed fixtures exercise the unified smart Cancel bill button in the bill drawer without changing production data.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright-core");
 
@@ -49,41 +49,32 @@ const invoice = (id, allowed) => ({
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.locator('[data-view="bills"]').click();
     await page.locator('#view-bills [data-sub="saved"]').click();
-    await page.locator('#invoiceTable tr[data-id="1"]').click();
-    await page.waitForSelector("#invoiceDrawer[open] #ie-undo:disabled");
-    assert.equal(await page.locator("#ie-undo").isDisabled(), true);
-    assert.equal(await page.locator("#ie-undo-help").textContent(), blockedReason);
-    await page.locator("#invoiceDrawer .drawer-foot button").filter({ hasText: /^Close$/ }).click();
 
+    // Only one Cancel button exists (no separate Undo button).
     await page.locator('#invoiceTable tr[data-id="2"]').click();
-    await page.waitForSelector("#invoiceDrawer[open] #ie-undo:enabled");
-    assert.equal(await page.locator("#ie-undo").isEnabled(), true);
-    await page.locator("#ie-undo").click();
-    assert.ok((await page.locator("#appDialogBody").textContent()).includes("never issued"));
-    assert.ok((await page.locator("#appDialogBody").textContent()).includes("IRN"));
-    assert.equal(await page.locator("#appDialogConfirm").textContent(), "Never issued - undo save");
+    await page.waitForSelector("#invoiceDrawer[open] #ie-cancel:enabled");
+    assert.equal(await page.locator("#ie-undo").count(), 0);
+    assert.equal(await page.locator("#ie-undo-help").count(), 0);
+
+    // Latest app bill: Cancel explains the number will be free to reuse; declining leaves it untouched.
+    await page.locator("#ie-cancel").click();
+    assert.ok((await page.locator("#appDialogBody").textContent()).includes("free to use for your next bill"));
+    assert.equal(await page.locator("#appDialogConfirm").textContent(), "Cancel bill");
     await page.locator("#appDialogCancel").click();
     assert.equal(requests.length, 0);
     assert.equal(await page.locator("#invoiceDrawer").getAttribute("open"), "");
 
-    await page.locator("#ie-notes").fill("unsaved correction");
-    await page.locator("#ie-undo").click();
-    assert.equal(await page.locator("#ie-message").textContent(), "Save or discard your changes before undoing this bill's save.");
-    assert.equal(requests.length, 0);
-    await page.locator("#invoiceDrawer .drawer-foot button").filter({ hasText: /^Close$/ }).click();
-    await page.locator("#appDialogConfirm").click();
-    await page.locator('#invoiceTable tr[data-id="2"]').click();
-    await page.waitForFunction(() => document.querySelector("#invoiceDrawer").open && document.querySelector("#ie-notes").value === "");
-
+    // Server error during release keeps the drawer open and shows the message.
     failure = "The bill has changed. Reopen it before undoing the save.";
-    await page.locator("#ie-undo").click();
+    await page.locator("#ie-cancel").click();
     await page.locator("#appDialogConfirm").click();
     await page.waitForFunction((text) => document.querySelector("#ie-message").textContent === text, failure);
     assert.equal(invoices.length, 2);
-    assert.equal(await page.locator("#ie-undo").isEnabled(), true);
+    assert.equal(await page.locator("#ie-cancel").isEnabled(), true);
 
+    // Confirming cancels and releases the number for the latest app bill.
     failure = null;
-    await page.locator("#ie-undo").click();
+    await page.locator("#ie-cancel").click();
     await page.locator("#appDialogConfirm").click();
     await page.waitForFunction(() => !document.querySelector("#invoiceDrawer").open);
     await page.waitForFunction(() => document.querySelectorAll("#invoiceTable tbody tr").length === 1);
@@ -92,17 +83,17 @@ const invoice = (id, allowed) => ({
     await page.locator(".toast", { hasText: "Next bill number: 280." }).waitFor();
     assert.equal(await page.locator("#billMessage").textContent(), "");
 
+    // Earlier bill: the same Cancel button marks it CANCELLED and keeps its number used.
     await page.locator('#invoiceTable tr[data-id="1"]').click();
     await page.locator("#ie-cancel").click();
-    assert.ok((await page.locator("#appDialogBody").textContent()).includes("The number stays used"));
+    assert.ok((await page.locator("#appDialogBody").textContent()).includes("number stays used"));
     await page.locator("#appDialogConfirm").click();
     await page.waitForFunction(() => !document.querySelector("#ie-cancel"));
-    assert.equal(await page.locator("#ie-undo").count(), 0);
     assert.equal(await page.locator("#ie-print").isEnabled(), true);
     assert.equal(await page.locator("#invoiceTable tbody tr").count(), 1);
     assert.equal(await page.locator("#invoiceTable tbody tr").locator("td").nth(8).textContent(), "CANCELLED");
     assert.deepEqual(errors, []);
-    console.log("PASS: invoice undo eligibility, explicit confirmation, decline, dirty/stale protection, release refresh, and unchanged cancellation.");
+    console.log("PASS: unified smart Cancel bill releases latest bill number, marks earlier bill CANCELLED, handles decline and error cleanly.");
   } finally {
     await browser.close();
   }

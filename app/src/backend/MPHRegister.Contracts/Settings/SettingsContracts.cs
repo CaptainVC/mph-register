@@ -82,9 +82,10 @@ public sealed record InfoDto(
     bool ShowBillingStyles = false,
     bool ShowPartywise = true,
     bool ShowBills = true,
-    bool ShowColors = true,
-    bool ShowDashboard = true,
-    bool ShowAawak = true);
+    bool ShowColors = false,
+    bool ShowDashboard = false,
+    bool ShowAawak = false,
+    bool ShowSisterFirms = true);
 
 /// <summary>What the print page needs besides the bills: current firm snapshot, print settings and the colours to paint.</summary>
 public sealed record PrintContextDto(

@@ -84,19 +84,26 @@ function toggleViewFeature(view, show) {
   if (!show && $(`view-${view}`)?.classList.contains("active")) switchView("entry");
 }
 
-function toggleMasterSubfeature(sub, show) {
-  document.querySelector(`.subtabs[data-group="masters"] .subtab[data-sub="${sub}"]`)?.classList.toggle("hidden", !show);
-  if (!show && $(`masters-${sub}`)?.classList.contains("active")) switchSubview("masters", "parties");
+function toggleSubfeature(group, sub, show, fallback) {
+  document.querySelector(`.subtabs[data-group="${group}"] .subtab[data-sub="${sub}"]`)?.classList.toggle("hidden", !show);
+  if (!show && $(`${group}-${sub}`)?.classList.contains("active")) switchSubview(group, fallback);
 }
 
 function applyFeatures(info) {
+  const showAawak = info.showAawak === true;
+  const showBills = info.showBills !== false;
   toggleViewFeature("import", info.showExcelImport !== false);
   toggleViewFeature("partywise", info.showPartywise !== false);
-  toggleViewFeature("bills", info.showBills !== false);
-  toggleViewFeature("dashboard", info.showDashboard !== false);
-  toggleViewFeature("aawak", info.showAawak !== false);
-  toggleMasterSubfeature("styles", info.showBillingStyles === true);
-  toggleMasterSubfeature("colors", info.showColors !== false);
+  toggleViewFeature("bills", showBills);
+  toggleViewFeature("dashboard", info.showDashboard === true);
+  toggleViewFeature("aawak", showAawak);
+  toggleSubfeature("masters", "styles", info.showBillingStyles === true, "parties");
+  toggleSubfeature("masters", "sisters", info.showSisterFirms !== false, "parties");
+  toggleSubfeature("masters", "colors", info.showColors === true, "parties");
+  toggleSubfeature("masters", "lorry", showAawak, "parties");
+  toggleSubfeature("import", "bills", showBills, "inward");
+  toggleSubfeature("import", "aawak", showAawak, "inward");
+  document.body.classList.toggle("hide-aawak", !showAawak);
 }
 
 function showNotices(info) {

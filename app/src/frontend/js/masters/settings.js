@@ -37,7 +37,10 @@ function settingsCard(id, title, children, note) {
 }
 
 async function renderFirmForm(fy) {
-  const settings = await api(`/api/settings${fy ? `?fy=${encodeURIComponent(fy)}` : ""}`);
+  const [settings, dataSummary] = await Promise.all([
+    api(`/api/settings${fy ? `?fy=${encodeURIComponent(fy)}` : ""}`),
+    api("/api/data/summary"),
+  ]);
   mastersState.settings = settings;
   const form = $("firmForm");
   const firm = textInputs(settings.firm, FIRM_FIELDS, "firm");
@@ -83,13 +86,14 @@ async function renderFirmForm(fy) {
       node: el("div", { class: "feature-item" }, [checkbox(box, label), el("span", { class: "hint", text: hint })]),
     };
   };
-  const showBillingStyles = featureToggle("feature-billing-styles", "Billing styles", "Masters → Billing styles subsection (hidden by default)", settings.display.showBillingStyles === true);
   const showImport = featureToggle("display-import", "Excel import", "Import Excel tab (inward register and bills)", settings.display.showExcelImport !== false);
   const showPartywise = featureToggle("feature-partywise", "Party-wise", "Party-wise tab", settings.display.showPartywise !== false);
   const showBills = featureToggle("feature-bills", "Bills", "Bills tab (make and saved bills)", settings.display.showBills !== false);
-  const showColors = featureToggle("feature-colors", "Colours", "Masters → Colours subsection", settings.display.showColors !== false);
-  const dashboardToggle = featureToggle("feature-dashboard", "Dashboard", "Dashboard tab (income, unbilled work, GST and parties)", settings.display.showDashboard !== false);
-  const aawakToggle = featureToggle("feature-aawak", "Aawak", "Aawak tab (goods arriving at the gate)", settings.display.showAawak !== false);
+  const showSisterFirms = featureToggle("feature-sister-firms", "Sister firms", "Masters → Sister firms subsection", settings.display.showSisterFirms !== false);
+  const dashboardToggle = featureToggle("feature-dashboard", "Dashboard", "Dashboard tab (income, unbilled work, GST and parties — hidden by default)", settings.display.showDashboard === true);
+  const aawakToggle = featureToggle("feature-aawak", "Aawak", "Aawak tab and lorry walas (goods arriving at the gate — hidden by default)", settings.display.showAawak === true);
+  const showColors = featureToggle("feature-colors", "Colours", "Masters → Colours subsection (hidden by default)", settings.display.showColors === true);
+  const showBillingStyles = featureToggle("feature-billing-styles", "Billing styles", "Masters → Billing styles subsection (hidden by default)", settings.display.showBillingStyles === true);
 
   const save = el("button", { type: "submit", id: "firm-save", text: "Save settings" });
   const cards = [
@@ -107,8 +111,9 @@ async function renderFirmForm(fy) {
     settingsCard("set-signature", "Signature", [signatureBlock(settings)], "Kept in the config file"),
     settingsCard("set-screens", "Appearance", [fieldsGrid([field("Theme (also in the right-side menu)", theme), field("Language (also in the right-side menu)", language)])]),
     settingsCard("set-features", "Features", [
-      el("div", { class: "feature-list" }, [showBillingStyles.node, showImport.node, showPartywise.node, showBills.node, showColors.node, dashboardToggle.node, aawakToggle.node]),
+      el("div", { class: "feature-list" }, [showPartywise.node, showBills.node, showImport.node, showSisterFirms.node, dashboardToggle.node, aawakToggle.node, showColors.node, showBillingStyles.node]),
     ], "Show or hide screens and sections in the UI"),
+    dataFileBlock(dataSummary, settings),
     configFileBlock(settings),
   ];
   form.replaceChildren(...cards, el("div", { class: "save-bar" }, [save, el("div", { class: "form-message message", role: "status" })]));
@@ -133,6 +138,7 @@ async function renderFirmForm(fy) {
         showBillingStyles: showBillingStyles.input.checked,
         showPartywise: showPartywise.input.checked,
         showBills: showBills.input.checked,
+        showSisterFirms: showSisterFirms.input.checked,
         showColors: showColors.input.checked,
         showDashboard: dashboardToggle.input.checked,
         showAawak: aawakToggle.input.checked,
@@ -192,6 +198,300 @@ function renderSettingsNav(cards) {
     });
   };
   activate(cards[0]?.id);
+}
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 KB";
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function summaryPeriod(summary) {
+  if (!summary.firstMonth) return "";
+  return summary.firstMonth === summary.lastMonth
+    ? formatMonth(summary.firstMonth)
+    : `${formatMonth(summary.firstMonth)} – ${formatMonth(summary.lastMonth)}`;
+}
+
+function summaryChips(summary, showAawak) {
+  const bills = summary.savedBills + summary.cancelledBills;
+  const deleted = summary.deletedEntries + summary.deletedArrivals;
+  const chips = [
+    el("span", {}, ["Inward entries: ", el("b", { text: num(summary.entries) })]),
+    el("span", {}, ["Bills: ", el("b", { text: summary.cancelledBills ? `${num(summary.savedBills)} (${num(summary.cancelledBills)} cancelled)` : num(bills) })]),
+  ];
+  if (showAawak || summary.arrivals > 0) chips.push(el("span", {}, ["Aawak rows: ", el("b", { text: num(summary.arrivals) })]));
+  if (deleted > 0) chips.push(el("span", {}, ["Deleted items: ", el("b", { text: num(deleted) })]));
+  const period = summaryPeriod(summary);
+  if (period) chips.push(el("span", {}, ["Period: ", el("b", { text: period })]));
+  chips.push(el("span", {}, ["Size: ", el("b", { text: formatBytes(summary.fileSizeBytes) })]));
+  return el("div", { class: "chips" }, chips);
+}
+
+async function downloadDataFile(button = null) {
+  const label = button?.textContent;
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Preparing backup…";
+  }
+  try {
+    const response = await fetch("/api/data/export", { headers: { "X-MPH-Request": "1" } });
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.errors?.join(" ") || `Backup download failed (${response.status}).`);
+    }
+    const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(response.headers.get("Content-Disposition") || "")?.[1];
+    const fileName = name ? decodeURIComponent(name) : "mph-data.db";
+    const url = URL.createObjectURL(await response.blob());
+    const link = el("a", { href: url, download: fileName });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return fileName;
+  } finally {
+    if (button) {
+      button.textContent = label;
+      button.disabled = false;
+    }
+  }
+}
+
+// Clears every in-memory screen cache so every tab immediately reflects the cleared or restored data file.
+async function resetClientDataState() {
+  state.entriesCache.clear();
+  state.editing = null;
+  state.entryMonth = "";
+  returnTrips.length = 0;
+  if (typeof sendPicks !== "undefined") sendPicks.clear();
+  if (typeof billsState !== "undefined") {
+    billsState.party = null;
+    billsState.candidates = null;
+    billsState.drafts = [];
+    billsState.numbers = [];
+    billsState.toBill = [];
+    billsState.invoices = [];
+    billsState.openInvoice = null;
+    billsState.selectedInvoices.clear();
+    billsState.importReport = null;
+  }
+  if (typeof clearBillCache === "function") clearBillCache();
+  if (typeof aawakState !== "undefined") {
+    aawakState.rows = [];
+    aawakState.rowsKey = null;
+    aawakState.recent = [];
+    aawakState.editing = null;
+    aawakState.totals = null;
+    aawakState.check = null;
+    aawakState.importReport = null;
+  }
+  if (typeof dashState !== "undefined") {
+    dashState.model = null;
+    dashState.etag = "";
+    dashState.loadedAt = 0;
+    dashState.view = null;
+    dashState.error = "";
+  }
+  mastersState.data = null;
+  await Promise.all([refreshInfo(), loadMasters(), resetForm({ keepDate: false }), refreshRecent()]);
+  await renderFirmForm();
+}
+
+function dataFileBlock(summary, settings) {
+  const showAawak = settings.display.showAawak === true;
+  const downloadBtn = el("button", {
+    type: "button", class: "secondary", id: "data-download", text: "Download data file",
+    onclick: async () => {
+      try {
+        const fileName = await downloadDataFile(downloadBtn);
+        toast(`Backup downloaded: ${fileName}`);
+      } catch (error) {
+        toast(error.message, "err");
+      }
+    },
+  });
+
+  // Restore from a saved data file (preview first, then confirm and restore).
+  const restoreInput = el("input", { type: "file", id: "data-restore-file", accept: ".db,.sqlite,.sqlite3" });
+  const restorePreview = el("div", { id: "data-restore-preview", class: "data-preview-box hidden" });
+  let previewSeq = 0;
+
+  const resetRestorePicker = () => {
+    restoreInput.value = "";
+    restorePreview.replaceChildren();
+    restorePreview.classList.add("hidden");
+  };
+
+  restoreInput.addEventListener("change", async () => {
+    const file = restoreInput.files[0];
+    if (!file) { resetRestorePicker(); return; }
+    const ticket = ++previewSeq;
+    restorePreview.classList.remove("hidden");
+    restorePreview.replaceChildren(el("p", { class: "muted", text: "Checking the data file…" }));
+    const body = new FormData();
+    body.append("file", file);
+    try {
+      const preview = await api("/api/data/restore/preview", { method: "POST", body });
+      if (ticket !== previewSeq) return;
+      const runBtn = el("button", {
+        type: "button", id: "data-restore-run", text: "Restore this data",
+        onclick: async () => {
+          if (preview.current.hasAnyData) {
+            const ok = await showConfirm({
+              title: "Restore data file",
+              message: `Replace your current data with ${preview.fileName}?`,
+              detail: "A safety backup of your current entries and bills will be saved automatically first. Your settings, firm details, parties, finishes and rates will stay safe.",
+              confirmText: "Restore data",
+              cancelText: "Cancel",
+              tone: "danger",
+            });
+            if (!ok) return;
+          }
+          runBtn.disabled = true;
+          cancelBtn.disabled = true;
+          runBtn.textContent = "Restoring…";
+          try {
+            const commitBody = new FormData();
+            commitBody.append("file", file);
+            const result = await api("/api/data/restore", { method: "POST", body: commitBody });
+            await resetClientDataState();
+            toast(`Restored ${num(result.restored.entries)} entries and ${num(result.restored.savedBills)} bills from ${preview.fileName}`);
+          } catch (error) {
+            runBtn.disabled = false;
+            cancelBtn.disabled = false;
+            runBtn.textContent = "Restore this data";
+            toast(error.message, "err");
+          }
+        },
+      });
+      const cancelBtn = el("button", { type: "button", class: "secondary", id: "data-restore-cancel", text: "Cancel", onclick: resetRestorePicker });
+      const items = [
+        el("p", {}, [el("b", { text: `Ready to restore: ${preview.fileName}` })]),
+        summaryChips(preview.file, showAawak || preview.file.arrivals > 0),
+        el("p", {
+          class: "muted",
+          text: preview.current.hasAnyData
+            ? "Your current entries and bills will be backed up automatically before being replaced. Your settings, parties, finishes and rates will not be changed."
+            : "Your register is currently empty. Restoring will load all entries and bills from this file without changing your settings or masters.",
+        }),
+      ];
+      if (preview.notes.length) items.push(el("ul", { class: "warnings" }, preview.notes.map((n) => el("li", { text: n }))));
+      items.push(el("div", { class: "actions" }, [runBtn, cancelBtn]));
+      restorePreview.replaceChildren(...items);
+    } catch (error) {
+      if (ticket !== previewSeq) return;
+      restorePreview.replaceChildren(
+        el("p", { class: "message err", text: error.message }),
+        el("div", { class: "actions" }, [el("button", { type: "button", class: "secondary", text: "Choose another file", onclick: resetRestorePicker })]),
+      );
+    }
+  });
+
+  const clearBtn = el("button", {
+    type: "button", class: "danger", id: "data-clear-open", text: "Clear all data…",
+    onclick: () => openClearDataDrawer(summary, showAawak),
+  });
+  clearBtn.disabled = !summary.hasAnyData;
+
+  return settingsCard("set-data-file", "Data & backup", [
+    el("p", { class: "muted", text: "All your inward entries and bills are stored in one data file. Your settings, firm details, parties, finishes and rates are stored separately in the config file." }),
+    summary.hasAnyData
+      ? summaryChips(summary, showAawak)
+      : el("p", { class: "muted", id: "data-empty-note", text: "Your register is currently empty and ready for new entries." }),
+    el("div", { class: "config-path", text: summary.path }),
+    el("p", { class: "muted", text: `Automatic backups folder: ${summary.backupFolder}` }),
+
+    el("div", { class: "data-section" }, [
+      el("h3", { text: "Save a backup copy" }),
+      el("p", { class: "muted", text: "Download a copy of all your entries and bills as one file. Keep it safe on your computer or a pendrive — you can load it back anytime." }),
+      el("div", { class: "actions" }, [downloadBtn]),
+    ]),
+
+    el("div", { class: "data-section" }, [
+      el("h3", { text: "Restore from a saved data file" }),
+      el("p", { class: "muted", text: "Pick a previously saved data file (.db) to bring all its entries and bills back into the app. Your settings and masters will not be lost." }),
+      el("div", { class: "actions" }, [restoreInput]),
+      restorePreview,
+    ]),
+
+    el("div", { class: "data-section data-danger" }, [
+      el("h3", { text: "Start fresh (Clear all data)" }),
+      el("p", { class: "muted", text: "Delete all existing inward entries and bills to start with a clean slate. Your firm details, settings, parties, finishes, rates and next bill numbers stay safe." }),
+      el("div", { class: "actions" }, [clearBtn, !summary.hasAnyData ? el("span", { class: "muted", text: "Nothing to clear right now." }) : ""]),
+    ]),
+  ], "Inward entries and bills");
+}
+
+function openClearDataDrawer(summary, showAawak) {
+  const form = $("clearDataForm");
+  const downloadFirst = el("input", { type: "checkbox", id: "clearDownloadFirst", "data-instant": "" });
+  downloadFirst.checked = true;
+  const confirmInput = el("input", { type: "text", id: "clearConfirmInput", placeholder: "Type CLEAR", autocomplete: "off", "data-instant": "" });
+  const runBtn = el("button", { type: "button", class: "danger-solid", id: "clearConfirmRun", text: "Clear all data" });
+  runBtn.disabled = true;
+  const cancelBtn = el("button", { type: "button", class: "secondary", text: "Cancel", onclick: () => closeDrawer($("clearDataDrawer"), true) });
+
+  confirmInput.addEventListener("input", () => {
+    runBtn.disabled = confirmInput.value.trim().toUpperCase() !== "CLEAR";
+  });
+
+  runBtn.addEventListener("click", async () => {
+    if (confirmInput.value.trim().toUpperCase() !== "CLEAR") return;
+    runBtn.disabled = true;
+    cancelBtn.disabled = true;
+    const msg = form.querySelector(".form-message");
+    const say = (text, kind) => {
+      if (!msg) return;
+      msg.textContent = text;
+      msg.className = `form-message message ${kind || ""}`;
+    };
+    try {
+      let downloaded = "";
+      if (downloadFirst.checked) {
+        say("Downloading your backup copy first…", "");
+        downloaded = await downloadDataFile();
+      }
+      say("Clearing all data…", "");
+      await api("/api/data/clear", { method: "POST" });
+      await closeDrawer($("clearDataDrawer"), true);
+      await resetClientDataState();
+      toast(downloaded
+        ? `All data cleared. Backup downloaded as ${downloaded}.`
+        : "All data cleared. A safety backup was saved in your backups folder.");
+    } catch (error) {
+      say(error.message, "err");
+      runBtn.disabled = confirmInput.value.trim().toUpperCase() !== "CLEAR";
+      cancelBtn.disabled = false;
+    }
+  });
+
+  drawerForm(form, {
+    key: "clear-data",
+    title: "Clear all data",
+    subtitle: "Start with a clean slate while keeping your settings and masters",
+    body: [
+      section("What will be deleted", [
+        summaryChips(summary, showAawak),
+        el("p", { class: "muted", text: "Every inward entry, dispatch, bill, import history and deleted item will be removed from the app." }),
+      ]),
+      section("What stays safe", [
+        el("ul", { class: "clear-keep-list" }, [
+          el("li", { text: "All firm details, bill rules, printing settings, texts and signature" }),
+          el("li", { text: "All parties, GSTINs, rates, discounts, sister firms and finishes" }),
+          el("li", { text: "Your next bill numbers (you can change the starting number anytime in Settings → Bill numbers)" }),
+        ]),
+      ]),
+      section("Save a backup first", [
+        checkbox(downloadFirst, "Download a backup copy of my data file before clearing (recommended)"),
+        el("p", { class: "muted", text: "An extra permanent safety copy is also saved automatically in your backups folder, so you can bring your data back anytime in the future." }),
+      ]),
+      section("Confirm", [
+        field("Type CLEAR to confirm", confirmInput, "This prevents clearing your data by mistake."),
+      ]),
+    ],
+    actions: [runBtn, cancelBtn],
+  });
+  openDrawer($("clearDataDrawer"), confirmInput);
 }
 
 function configFileBlock(settings) {

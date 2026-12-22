@@ -24,7 +24,10 @@ public sealed class ConfigNormalizerTests
         Assert.False(c.Display.ShowBillingStyles);
         Assert.True(c.Display.ShowPartywise);
         Assert.True(c.Display.ShowBills);
-        Assert.True(c.Display.ShowColors);
+        Assert.True(c.Display.ShowSisterFirms);
+        Assert.False(c.Display.ShowColors);
+        Assert.False(c.Display.ShowDashboard);
+        Assert.False(c.Display.ShowAawak);
         Assert.Single(c.BillingStyles);
         Assert.Empty(notices);
         Assert.Equal(AppConfig.CurrentVersion, c.ConfigVersion);

@@ -130,36 +130,32 @@ function renderInvoices() {
     el("span", {}, ["THAN: ", el("b", { text: num(live.reduce((s, i) => s + i.than, 0)) })]),
     el("span", {}, ["Total: ", el("b", { text: rupees(live.reduce((s, i) => s + i.total, 0)) })]));
 }
-// ---------- Cancel or undo several saved bills at once ----------
+// ---------- Cancel several saved bills at once ----------
 function selectedBills() {
   return billsState.invoices.filter((i) => billsState.selectedInvoices.has(i.id));
 }
 
-// Undoing releases numbers, so the ticked bills must be the newest ones of their financial year (the server checks again,
-// one bill at a time). Returns the bills newest first, or why they cannot be undone.
-function undoPlan(bills) {
-  if (!bills.length) return { reason: "" };
-  if (bills.some((i) => i.status === "cancelled")) return { reason: "A cancelled bill keeps its number and cannot be undone." };
-  if (bills.some((i) => i.source !== "app")) return { reason: "Imported Excel bills cannot release their numbers." };
-  const order = [];
-  for (const fy of new Set(bills.map((i) => i.fy))) {
+// Splits selected live bills into trailing newest app bills per financial year (whose numbers can be freed to reuse,
+// newest first) and earlier or Excel-imported bills (which are marked CANCELLED with their numbers kept used).
+function cancelPlan(liveBills) {
+  const release = [];
+  const releaseIds = new Set();
+  for (const fy of new Set(liveBills.map((i) => i.fy))) {
     const series = billsState.invoices.filter((i) => i.fy === fy).sort((a, b) => b.serial - a.serial);
-    const ticked = bills.filter((i) => i.fy === fy);
-    const newest = series.slice(0, ticked.length);
-    const missed = newest.find((i) => !billsState.selectedInvoices.has(i.id));
-    if (missed) return { reason: `Undo needs the latest bill to be selected too, and every bill after the oldest one selected. ${missed.invoiceNo} is not selected.` };
-    order.push(...newest);
+    for (const bill of series) {
+      if (!billsState.selectedInvoices.has(bill.id) || bill.status === "cancelled" || bill.source !== "app") break;
+      release.push(bill);
+      releaseIds.add(bill.id);
+    }
   }
-  return { order };
+  const markCancelled = liveBills.filter((i) => !releaseIds.has(i.id));
+  return { release, markCancelled };
 }
 
 function updateSavedSelection() {
   const bills = selectedBills();
   const live = bills.filter((i) => i.status !== "cancelled");
-  const plan = undoPlan(bills);
   $("cancelSelected").disabled = live.length === 0;
-  $("undoSelected").disabled = !plan.order;
-  $("undoSelected").title = plan.reason || "";
   $("savedSelection").textContent = bills.length ? `${num(bills.length)} selected` : "";
 }
 
@@ -182,20 +178,40 @@ async function afterBulkChange() {
 async function cancelSelectedBills() {
   const bills = selectedBills().filter((i) => i.status !== "cancelled");
   if (!bills.length) return;
+  const { release, markCancelled } = cancelPlan(bills);
   const names = bills.map((i) => i.invoiceNo);
+  let detail;
+  if (release.length && !markCancelled.length) {
+    detail = `${names.join(", ")}. ${bills.length === 1
+      ? "This bill will be removed, its entries will be ready to bill again, and its number will be free to reuse."
+      : "These bills will be removed, their entries will be ready to bill again, and their numbers will be free to reuse."}${releaseNote(bills)}`;
+  } else if (!release.length) {
+    detail = `${names.join(", ")}. ${bills.length === 1
+      ? "This bill will be marked CANCELLED (its number stays used) and its entries will be ready to bill again."
+      : "These bills will be marked CANCELLED (their numbers stay used) and their entries will be ready to bill again."}${releaseNote(bills)}`;
+  } else {
+    detail = `Latest bill(s) ${release.map((i) => i.invoiceNo).join(", ")} will be removed so their numbers can be reused. Earlier bill(s) ${markCancelled.map((i) => i.invoiceNo).join(", ")} will be marked CANCELLED (their numbers stay used). All entries will be ready to bill again.${releaseNote(bills)}`;
+  }
   if (!(await showConfirm({
     title: "Cancel selected bills",
     message: `Cancel ${bills.length === 1 ? `bill ${names[0]}` : `${bills.length} bills`}?`,
-    detail: `${names.join(", ")}. The numbers stay used and the bills are marked CANCELLED. Their entries become unbilled so they can be billed again.${releaseNote(bills)}`,
+    detail,
     confirmText: bills.length === 1 ? "Cancel bill" : "Cancel bills",
     cancelText: "Keep bills",
     tone: "danger",
   }))) return;
   const done = [];
   let failure = null;
-  for (const bill of bills) {
+  let next = null;
+  for (const bill of release) {
     try {
-      await api(`/api/invoices/${bill.id}/cancel`, { method: "POST" });
+      const doc = await api(`/api/invoices/${bill.id}`);
+      if (doc.undoSave?.allowed) {
+        const result = await api(`/api/invoices/${bill.id}/undo-save`, { method: "POST", json: { neverIssued: true, token: doc.undoSave.token } });
+        next = result.nextSerial;
+      } else {
+        await api(`/api/invoices/${bill.id}/cancel`, { method: "POST" });
+      }
       billsState.selectedInvoices.delete(bill.id);
       done.push(bill.invoiceNo);
     } catch (error) {
@@ -203,38 +219,19 @@ async function cancelSelectedBills() {
       break;
     }
   }
-  await finishBulk(done, failure, "Cancelled", "Could not cancel every selected bill");
-}
-
-async function undoSelectedBills() {
-  const plan = undoPlan(selectedBills());
-  if (!plan.order) return;
-  const names = plan.order.map((i) => i.invoiceNo);
-  if (!(await showConfirm({
-    title: "Undo saves & release numbers",
-    message: `Undo save for ${plan.order.length === 1 ? `bill ${names[0]}` : `${plan.order.length} bills`}?`,
-    detail: `${names.join(", ")}. This makes the entries unbilled and releases the numbers for the next bills. Confirm only if these bills were never issued to a customer, reported for GST, or given an IRN. Undo history is kept.${releaseNote(plan.order)}`,
-    confirmText: "Never issued - undo saves",
-    cancelText: "Keep bills",
-    tone: "danger",
-  }))) return;
-  const done = [];
-  let failure = null;
-  let next = null;
-  for (const bill of plan.order) {
-    try {
-      const doc = await api(`/api/invoices/${bill.id}`);
-      if (!doc.undoSave?.allowed) throw new Error(doc.undoSave?.reason || "This bill's save cannot be undone.");
-      const result = await api(`/api/invoices/${bill.id}/undo-save`, { method: "POST", json: { neverIssued: true, token: doc.undoSave.token } });
-      billsState.selectedInvoices.delete(bill.id);
-      done.push(result.invoiceNo);
-      next = result.nextSerial;
-    } catch (error) {
-      failure = `${bill.invoiceNo}: ${error.message}`;
-      break;
+  if (!failure) {
+    for (const bill of markCancelled) {
+      try {
+        await api(`/api/invoices/${bill.id}/cancel`, { method: "POST" });
+        billsState.selectedInvoices.delete(bill.id);
+        done.push(bill.invoiceNo);
+      } catch (error) {
+        failure = `${bill.invoiceNo}: ${error.message}`;
+        break;
+      }
     }
   }
-  await finishBulk(done, failure, "Undid save for", "Could not undo every selected bill", next);
+  await finishBulk(done, failure, "Cancelled", "Could not cancel every selected bill", next);
 }
 
 async function finishBulk(done, failure, verb, problem, next = null) {
@@ -249,7 +246,6 @@ async function finishBulk(done, failure, verb, problem, next = null) {
 }
 
 $("cancelSelected").addEventListener("click", cancelSelectedBills);
-$("undoSelected").addEventListener("click", undoSelectedBills);
 
 // Whether a bill is in the Excel bill workbook: imported from it, or written into a copy of it (and changed since).
 function excelCell(invoice) {

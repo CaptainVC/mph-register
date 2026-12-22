@@ -29,6 +29,7 @@ public static class ServiceModule
         services.AddScoped<IEntryService, EntryService>();
         services.AddScoped<IMasterService, MasterService>();
         services.AddScoped<ISettingsService, SettingsService>();
+        services.AddSingleton<IDataFileService, DataFileService>();
         services.AddScoped<IInfoService, InfoService>();
         services.AddScoped<IBillingService, BillingService>();
         services.AddScoped<IInvoiceService, InvoiceService>();

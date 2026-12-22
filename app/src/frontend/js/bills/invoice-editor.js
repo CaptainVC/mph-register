@@ -52,23 +52,24 @@ async function openInvoice(id) {
   } });
   const print = el("button", { type: "button", class: "secondary", id: "ie-print", text: "Print", onclick: () => openPrint(String(id)) });
   const pdf = el("button", { type: "button", class: "secondary", id: "ie-pdf", text: "Save as PDF", onclick: (e) => downloadPdf([id], e.currentTarget) });
-  const undo = el("button", {
-    type: "button", class: "secondary", id: "ie-undo", text: "Undo save & release number",
-    onclick: async () => {
-      if (form.dataset.dirty === "1") {
-        say("Save or discard your changes before undoing this bill's save.", "warn");
-        return;
-      }
-      undo.disabled = true;
-      try {
-        if (!(await showConfirm({
-          title: "Undo save & release number",
-          message: `Undo save for bill ${doc.invoiceNo}?`,
-          detail: `This makes the entries unbilled and releases the number for the next bill. Confirm only if this bill was never issued to a customer, reported for GST, or given an IRN. Undo history is kept.${exportNote(id)}`,
-          confirmText: "Never issued - undo save",
-          cancelText: "Keep bill",
-          tone: "danger",
-        }))) return;
+  // One simple Cancel button: if this is the latest app-made bill in the year, it is removed and its number becomes
+  // free to reuse; otherwise it is marked CANCELLED so earlier bill numbers stay intact and it can be restored later.
+  const canReuseNumber = !!doc.undoSave?.allowed;
+  const cancel = el("button", { type: "button", class: "danger", id: "ie-cancel", text: "Cancel this bill", onclick: async () => {
+    cancel.disabled = true;
+    try {
+      const detail = canReuseNumber
+        ? `This bill will be removed, its entries will be ready to bill again, and bill number ${doc.invoiceNo} will be free to use for your next bill.${exportNote(id)}`
+        : `This bill will be marked CANCELLED (its number stays used) and its entries will be ready to bill again. You can restore it later if needed.${exportNote(id)}`;
+      if (!(await showConfirm({
+        title: "Cancel this bill",
+        message: `Cancel bill ${doc.invoiceNo}?`,
+        detail,
+        confirmText: "Cancel bill",
+        cancelText: "Keep bill",
+        tone: "danger",
+      }))) return;
+      if (canReuseNumber) {
         const result = await api(`/api/invoices/${id}/undo-save`, {
           method: "POST", json: { neverIssued: true, token: doc.undoSave.token },
         });
@@ -83,39 +84,26 @@ async function openInvoice(id) {
           clearBillCache();
           await refreshToBill();
         }
-        setBillMessage(`Undid save for ${result.invoiceNo}. Next bill number: ${result.nextSerial}.`, "ok");
-      } catch (error) {
-        if ($("invoiceDrawer").open) say(error.message, "err");
-        else await showAlert({
-          title: "Could not refresh bills",
-          message: error.message,
-          detail: "The bill's save was undone. Reopen Bills to refresh the lists.",
-          tone: "danger",
-        });
-      } finally {
-        undo.disabled = !doc.undoSave?.allowed;
+        setBillMessage(`Cancelled ${result.invoiceNo}. Next bill number: ${result.nextSerial}.`, "ok");
+      } else {
+        await api(`/api/invoices/${id}/cancel`, { method: "POST" });
+        markSaved(form);
+        state.entriesCache.clear();
+        clearBillCache();
+        await refreshInvoices();
+        await openInvoice(id);
+        toast(`Cancelled ${doc.invoiceNo}`);
       }
-    },
-  });
-  undo.disabled = !doc.undoSave?.allowed;
-  const cancel = el("button", { type: "button", class: "danger", id: "ie-cancel", text: "Cancel this bill", onclick: async () => {
-    if (!(await showConfirm({
-      title: "Cancel this bill",
-      message: `Cancel bill ${doc.invoiceNo}?`,
-      detail: `The number stays used and the bill is marked CANCELLED. Its entries become unbilled so they can be billed again.${exportNote(id)}`,
-      confirmText: "Cancel bill",
-      cancelText: "Keep bill",
-      tone: "danger",
-    }))) return;
-    try {
-      await api(`/api/invoices/${id}/cancel`, { method: "POST" });
-      markSaved(form);
-      await refreshInvoices();
-      await openInvoice(id);
-      toast(`Cancelled ${doc.invoiceNo}`);
-      state.entriesCache.clear();
     } catch (error) {
-      say(error.message, "err");
+      if ($("invoiceDrawer").open) say(error.message, "err");
+      else await showAlert({
+        title: "Could not refresh bills",
+        message: error.message,
+        detail: "The bill was cancelled. Reopen Bills to refresh the lists.",
+        tone: "danger",
+      });
+    } finally {
+      cancel.disabled = false;
     }
   } });
   const restore = el("button", { type: "button", id: "ie-restore", text: "Restore this bill", onclick: async () => {
@@ -153,12 +141,8 @@ async function openInvoice(id) {
         class: doc.restore.allowed ? "muted" : "message err", id: "ie-restore-help",
         text: doc.restore.reason || "Restoring puts the bill back as saved and marks its entries billed on it again.",
       })] : []),
-      ...(!cancelled && doc.undoSave ? [el("p", {
-        class: "muted", id: "ie-undo-help",
-        text: doc.undoSave.reason || "Undo history is kept. Only the latest never-issued app bill can release its number.",
-      })] : []),
     ],
-    actions: cancelled ? [restore, print, pdf, close] : [save, refresh, print, pdf, ...(doc.undoSave ? [undo] : []), cancel, close],
+    actions: cancelled ? [restore, print, pdf, close] : [save, refresh, print, pdf, cancel, close],
   });
   form.querySelector(".drawer-foot").append(message);
   form.querySelector(".drawer-foot .form-message")?.remove();

@@ -57,6 +57,11 @@ function fixture(query, rows = source) {
     let pending;
     let captured;
     const held = new Promise((resolve) => { captured = resolve; });
+    await context.route("**/api/info", async (route) => {
+      const resp = await route.fetch();
+      const json = await resp.json();
+      return route.fulfill({ json: { ...json, showAawak: true } });
+    });
     await context.route("**/api/arrivals/totals?*", async (route) => {
       const query = new URL(route.request().url()).searchParams;
       if (mode === "hold") { pending = { route, query }; captured(); return; }
