@@ -7,14 +7,22 @@ let billCountTimer = 0;
 let makingBills = false;
 
 // force reads everything again (after bills were saved or undone, or the party was edited).
-async function loadCandidates(party, { force = false } = {}) {
+async function loadCandidates(party, { force = false, preserveSelection = false } = {}) {
   if (force) clearBillCache();
+  const overrides = new Map();
+  if (preserveSelection && billsState.candidates) {
+    const selected = new Set(tickedIds());
+    for (const entry of billsState.candidates.entries) {
+      if (selected.has(entry.entryId) !== entry.selected) overrides.set(entry.entryId, selected.has(entry.entryId));
+    }
+  }
+  const hadDrafts = preserveSelection && billsState.drafts.length > 0;
   billsState.party = party;
   const ticket = ++billRequests.candidates;
   setBillMessage("", "");
   billsState.candidates = null;
   clearDrafts();
-  $("billParty").value = "";
+  if (!preserveSelection) $("billParty").value = "";
   renderToBillList();
   let candidates = billCache.ready.get(candidatesKey(party));
   if (!candidates) {
@@ -49,11 +57,12 @@ async function loadCandidates(party, { force = false } = {}) {
   if (ticket !== billRequests.candidates) return;
   billsState.candidates = candidates;
   billsState.party = candidates.billParty;
-  renderCandidates();
+  renderCandidates(overrides);
+  if (hadDrafts) setBillMessage("Details changed. Make the bills again before saving.", "warn");
   if (force || billsState.toBillPeriod !== periodQuery()) refreshToBill();
 }
 
-function renderCandidates() {
+function renderCandidates(overrides = new Map()) {
   const c = billsState.candidates;
   const hasDiscount = c.discount !== null && c.discount !== undefined;
   const hasGstin = Boolean(c.gstin);
@@ -95,7 +104,7 @@ function renderCandidates() {
   const thead = el("thead", {}, [el("tr", {}, [el("th", { text: "Select" }), ...cols.map((h) => el("th", { class: extraColumns.has(h) ? "bill-extra-column" : "", text: h }))])]);
   const body = el("tbody", {}, c.entries.map((e) => {
     const box = el("input", { type: "checkbox", class: "cand", "data-id": String(e.entryId), "aria-label": `Select inward entry ${e.inwardNo}` });
-    box.checked = e.selected;
+    box.checked = overrides.has(e.entryId) ? overrides.get(e.entryId) : e.selected;
     const tr = el("tr", { class: e.dispatchState === "none" ? "pending" : e.dispatchState === "partial" ? "partial" : "" }, [
       el("td", {}, [box]), el("td", { class: "inward", text: String(e.inwardNo) }), el("td", { class: "bill-extra-column", text: formatMonth(e.registerMonth) }),
       el("td", {}, [

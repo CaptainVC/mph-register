@@ -1,0 +1,173 @@
+// Run against fresh test data; all names and entries in this scenario are synthetic.
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright-core");
+const { chooseDropdown } = require("./dropdown-helpers");
+
+const BASE = process.env.MPH_BASE_URL || "http://127.0.0.1:5152";
+const PARTY = "REFRESH TEST PARTY";
+const FINISH = "REFRESH FINISH";
+const OTHER = "REFRESH OTHER";
+
+async function call(path, method = "GET", body) {
+  const response = await fetch(BASE + path, {
+    method, headers: { "X-MPH-Request": "1", "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const json = await response.json();
+  assert.ok(response.ok, `${method} ${path}: ${JSON.stringify(json)}`);
+  return json;
+}
+
+async function seed() {
+  await call("/api/masters/group", "POST", { name: "REFRESH GROUP", active: true });
+  for (const name of [FINISH, OTHER]) await call("/api/masters/finish", "POST", { name, active: true, group: "REFRESH GROUP", color: "black" });
+  await call("/api/masters/style", "POST", {
+    name: "REFRESH STYLE", gpnColumn: "gatePass", dnColumn: "designNo", lotColumn: "lotNo",
+    lines: "onePerEntry", order: "inward", combineSmallEntries: false,
+  });
+  await call("/api/masters/party", "POST", { name: PARTY, active: true, discount: 0, billingStyle: "REFRESH STYLE", color: "black", rates: { [FINISH]: 100 } });
+  for (const inwardNo of [9701, 9702, 9703]) await call("/api/entries", "POST", {
+    registerMonth: "2026-11", inwardNo, entryDate: "2026-11-02", party: PARTY, designNo: `D${inwardNo}`, lotNo: `L${inwardNo}`,
+    than: 10, finish: FINISH, dispatches: inwardNo === 9703 ? [] : [{ qty: 10, gatePass: `G${inwardNo}`, date: "2026-11-03" }],
+  });
+}
+
+(async () => {
+  await seed();
+  const browser = await chromium.launch({ channel: process.env.MPH_BROWSER_CHANNEL || "msedge", headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+    await page.clock.install({ time: new Date("2026-11-21T12:00:00") });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(BASE);
+    await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
+    await page.locator('[data-view="bills"]').click();
+    await page.locator("#toBillList .party-choice", { hasText: PARTY }).click();
+    await page.waitForFunction(() => document.querySelectorAll("#candidateTable .cand").length === 3);
+    await page.locator("#candidateTable .cand").first().uncheck();
+    await page.locator("#makeBills").click();
+    await page.locator("#draftArea .draft").first().waitFor();
+
+    await page.locator('[data-view="masters"]').click();
+    await page.locator("#partyMasterTable tr", { hasText: PARTY }).waitFor();
+    await page.locator('[data-view="bills"]').click();
+    assert.equal(await page.locator("#draftArea .draft").count(), 1, "unchanged navigation keeps the draft");
+    assert.equal(await page.locator("#candidateTable .cand:checked").count(), 1);
+
+    await page.locator('[data-view="masters"]').click();
+    await page.locator("#partyMasterTable tr", { hasText: PARTY }).click();
+    await page.locator("#pf-discount").fill("12");
+    await page.locator("#pf-before-dispatch").check();
+    await page.locator("#rateTable .rate-value").first().fill("175");
+    await page.locator("#addRate").click();
+    await chooseDropdown(page.locator("#rateTable .rate-finish").last(), OTHER);
+    await page.locator("#rateTable .rate-value").last().fill("80");
+    assert.equal(await page.locator("#partyForm button[type=submit]").count(), 1);
+    assert.equal(await page.locator("#rateTable button", { hasText: "Save" }).count(), 0);
+    let party = (await call("/api/masters/full")).parties.find((p) => p.name === PARTY);
+    assert.equal(party.discount, 0);
+    assert.deepEqual(party.rates, { [FINISH]: 100 }, "editing is not saved until the party is saved");
+    await page.locator("#rateTable .rate-value").last().fill("999999999");
+    const [rejected] = await Promise.all([
+      page.waitForResponse((response) => response.url().endsWith("/api/masters/party") && response.request().method() === "POST"),
+      page.locator("#pf-save").click(),
+    ]);
+    assert.equal(rejected.status(), 400);
+    await page.waitForFunction(() => document.querySelector("#partyForm .form-message").classList.contains("err"));
+    party = (await call("/api/masters/full")).parties.find((p) => p.name === PARTY);
+    assert.equal(party.discount, 0, "an invalid rate does not partially save the party");
+    assert.deepEqual(party.rates, { [FINISH]: 100 });
+    await page.locator("#rateTable .rate-value").last().fill("80");
+    await Promise.all([
+      page.waitForResponse((response) => response.url().endsWith("/api/masters/party") && response.request().method() === "POST" && response.ok()),
+      page.locator("#pf-save").click(),
+    ]);
+    await page.waitForFunction(() => document.querySelector("#partyForm").dataset.dirty === "");
+    party = (await call("/api/masters/full")).parties.find((p) => p.name === PARTY);
+    assert.equal(party.discount, 12);
+    assert.deepEqual(party.rates, { [FINISH]: 175, [OTHER]: 80 });
+    await page.locator("#partyDrawer .drawer-head button").click();
+    await page.locator('[data-view="bills"]').click();
+    await page.waitForFunction(() => document.querySelector("#candidateHead .bill-discount strong")?.textContent === "12%");
+    assert.equal(await page.locator("#candidateTable .cand:checked").count(), 2, "manual selection survives and the new default is applied");
+    assert.equal(await page.locator("#draftArea .draft").count(), 0, "stale drafts are removed");
+    assert.match(await page.locator("#billMessage").textContent(), /Make the bills again/);
+    assert.deepEqual(await page.locator("#candidateTable tbody tr").evaluateAll((rows) => rows.map((row) => row.cells[8].textContent)), ["175", "175", "175"]);
+
+    // Saving settings also refreshes the already-selected party, without losing the selection.
+    let candidatesRequested = 0;
+    page.on("request", (request) => { if (request.url().includes("/api/billing/candidates?")) candidatesRequested++; });
+    await page.locator("#menuToggle").click();
+    await page.locator("#menuSettings").click();
+    await page.locator("#firm-name").fill("REFRESH TEST FIRM");
+    await page.locator("#firm-homeStateCode").fill("08");
+    await page.locator("#rule-rowsPerBill").fill("10");
+    await Promise.all([
+      page.waitForResponse((response) => response.url().endsWith("/api/settings") && response.request().method() === "PUT" && response.ok()),
+      page.locator("#firm-save").click(),
+    ]);
+    await page.locator('[data-view="bills"]').click();
+    await page.waitForFunction(() => document.querySelectorAll("#candidateTable .cand").length === 3);
+    assert.ok(candidatesRequested > 0, "returning from settings reloads the selected party");
+    assert.equal(await page.locator("#candidateTable .cand:checked").count(), 2);
+
+    // Discarding a rate removal leaves the saved party and its rates untouched.
+    await page.locator('[data-view="masters"]').click();
+    await page.locator("#partyMasterTable tr", { hasText: PARTY }).click();
+    await page.locator("#rateTable .rate-delete").first().click();
+    await page.locator("#partyDrawer .drawer-head button").click();
+    await page.locator("#appDialogConfirm").click();
+    party = (await call("/api/masters/full")).parties.find((p) => p.name === PARTY);
+    assert.deepEqual(party.rates, { [FINISH]: 175, [OTHER]: 80 });
+
+    // A new party and its rates are saved in one operation; duplicate finishes are rejected.
+    await page.locator("#addParty").click();
+    await page.locator("#pf-name").fill("REFRESH NEW PARTY");
+    await chooseDropdown(page.locator("#pf-style"), "REFRESH STYLE");
+    for (let i = 0; i < 2; i++) {
+      await page.locator("#addRate").click();
+      await chooseDropdown(page.locator("#rateTable .rate-finish").last(), FINISH);
+      await page.locator("#rateTable .rate-value").last().fill("50");
+    }
+    await page.locator("#pf-save").click();
+    assert.match(await page.locator("#partyForm .form-message").textContent(), /Choose each finish only once/);
+    assert.equal((await call("/api/masters/full")).parties.some((p) => p.name === "REFRESH NEW PARTY"), false);
+    await page.locator("#rateTable .rate-delete").last().click();
+    await Promise.all([
+      page.waitForResponse((response) => response.url().endsWith("/api/masters/party") && response.request().method() === "POST" && response.ok()),
+      page.locator("#pf-save").click(),
+    ]);
+    await page.waitForFunction(() => document.querySelector("#partyForm").dataset.dirty === "");
+    const newParty = (await call("/api/masters/full")).parties.find((p) => p.name === "REFRESH NEW PARTY");
+    assert.deepEqual(newParty.rates, { [FINISH]: 50 });
+    await page.locator("#partyDrawer .drawer-head button").click();
+
+    // A changed configuration invalidates the register's cached entry display too.
+    await page.locator('[data-view="register"]').click();
+    await page.locator("#registerSearch").fill("9701");
+    await page.locator("#registerTable tbody tr").first().waitFor();
+    assert.doesNotMatch(await page.locator("#registerTable tbody tr").first().textContent(), /No bill needed/);
+    await page.locator('[data-view="masters"]').click();
+    await page.locator("#partyMasterTable tr", { hasText: PARTY }).click();
+    await page.locator("#pf-no-bill").check();
+    await Promise.all([
+      page.waitForResponse((response) => response.url().endsWith("/api/masters/party") && response.request().method() === "POST" && response.ok()),
+      page.locator("#pf-save").click(),
+    ]);
+    await page.waitForFunction(() => document.querySelector("#partyForm").dataset.dirty === "");
+    await page.locator("#partyDrawer .drawer-head button").click();
+    await page.locator('[data-view="register"]').click();
+    await page.waitForFunction(() => document.querySelector("#registerTable tbody tr")?.textContent.includes("No bill needed"));
+    await page.locator('[data-view="bills"]').click();
+    await page.waitForFunction(() => document.querySelector("#candidateHead .bill-party-alert")?.textContent.includes("No bill needed"));
+    assert.equal(await page.locator("#makeBills").isDisabled(), true);
+    assert.deepEqual(errors, []);
+    console.log("PASS: master changes refresh selected billing and register data; party and rates save together.");
+  } finally {
+    await browser.close();
+  }
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
