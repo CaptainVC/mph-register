@@ -155,18 +155,68 @@ public sealed class ApiInvoiceUndoTests
     }
 
     [Fact]
-    public async Task Imported_bill_cannot_be_undone_and_a_later_import_blocks_earlier_app_bills()
+    public async Task Earlier_import_releases_its_number_without_rewinding_later_bills()
     {
         using var factory = new ApiFactory();
         using var app = await Ready(factory);
         var first = await Save(app, "UNDO A", 1);
         var later = await Save(app, "UNDO B", 2);
         using var db = Open(factory);
-        await db.ExecuteAsync("UPDATE invoices SET source = 'excel' WHERE id = @id;", new { id = Id(later) });
-        var imported = await app.Get($"/api/invoices/{Id(later)}").Ok();
-        Assert.False(imported.GetProperty("undoSave").GetProperty("allowed").GetBoolean());
-        Assert.Contains(await Undo(app, imported).Refused(), e => e.Contains("Imported Excel", StringComparison.Ordinal));
-        Assert.Contains(await Undo(app, first).Refused(), e => e.Contains("later bill", StringComparison.Ordinal));
+        await db.ExecuteAsync("UPDATE invoices SET source = 'excel' WHERE id = @id;", new { id = Id(first) });
+        var imported = await app.Get($"/api/invoices/{Id(first)}").Ok();
+        Assert.True(imported.GetProperty("undoSave").GetProperty("allowed").GetBoolean());
+        await app.Post($"/api/invoices/{Id(first)}/undo-save", new { neverIssued = false, token = Token(imported) }).Refused();
+        await app.Post($"/api/invoices/{Id(first)}/undo-save", new { neverIssued = true, token = "stale" }).Refused();
+        var result = await Undo(app, imported).Ok();
+        Assert.Equal(281, result.GetProperty("nextSerial").GetInt32());
+        Assert.Equal(281, await Next(app));
+        await app.Get($"/api/invoices/{Id(first)}").Refused(HttpStatusCode.NotFound);
+        await app.Get($"/api/invoices/{Id(later)}").Ok();
+        var numbers = await app.Post("/api/billing/numbers", new { bills = new[] { new { billDate = "2026-10-28", serial = 279 } } }).Ok();
+        Assert.Equal(JsonValueKind.Null, numbers[0].GetProperty("problem").ValueKind);
+        var candidates = await app.Get("/api/billing/candidates?party=UNDO%20A&from=2026-10-01&to=2026-10-28").Ok();
+        Assert.Single(candidates.GetProperty("entries").EnumerateArray());
+        Assert.Equal(1, await db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM invoice_undos WHERE invoice_id = @id AND confirmed_never_issued = 1;", new { id = Id(first) }));
+    }
+
+    [Theory]
+    [InlineData(false, 279)]
+    [InlineData(true, 300)]
+    public async Task Latest_import_rewinds_only_an_unmodified_next_number(bool advanced, int expected)
+    {
+        using var factory = new ApiFactory();
+        using var app = await Ready(factory);
+        var bill = await Save(app, "UNDO A", 1);
+        using var db = Open(factory);
+        await db.ExecuteAsync("UPDATE invoices SET source = 'excel' WHERE id = @id;", new { id = Id(bill) });
+        if (advanced) await app.Put("/api/settings", new { fy = "26-27", nextSerial = 300 }).Ok();
+        var imported = await app.Get($"/api/invoices/{Id(bill)}").Ok();
+        var result = await Undo(app, imported).Ok();
+        Assert.Equal(expected, result.GetProperty("nextSerial").GetInt32());
+        Assert.Equal(expected, await Next(app));
+    }
+
+    [Fact]
+    public async Task Cancelled_import_can_be_released_without_disturbing_its_entries_on_a_new_bill()
+    {
+        using var factory = new ApiFactory();
+        using var app = await Ready(factory);
+        var first = await Save(app, "UNDO A", 1);
+        using var db = Open(factory);
+        await db.ExecuteAsync("UPDATE invoices SET source = 'excel' WHERE id = @id;", new { id = Id(first) });
+        await app.Post($"/api/invoices/{Id(first)}/cancel", new { }).Ok();
+        var candidates = await app.Get("/api/billing/candidates?party=UNDO%20A&from=2026-10-01&to=2026-10-28").Ok();
+        var entryId = candidates.GetProperty("entries")[0].GetProperty("entryId").GetInt64();
+        var drafts = await app.Post("/api/billing/build", new
+        {
+            party = "UNDO A", month = "2026-10", entryIds = new[] { entryId },
+            billDate = "2026-10-28", periodFrom = "2026-10-01", periodTo = "2026-10-28",
+        }).Ok();
+        var later = Assert.Single((await app.Post("/api/billing/save", new { invoices = drafts.EnumerateArray().ToArray() }).Ok()).EnumerateArray());
+        var cancelled = await app.Get($"/api/invoices/{Id(first)}").Ok();
+        Assert.True(cancelled.GetProperty("undoSave").GetProperty("allowed").GetBoolean());
+        await Undo(app, cancelled).Ok();
+        Assert.Equal(1, await db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM invoice_entries WHERE invoice_id = @id AND entry_id = @entryId;", new { id = Id(later), entryId }));
         Assert.Equal(281, await Next(app));
     }
 

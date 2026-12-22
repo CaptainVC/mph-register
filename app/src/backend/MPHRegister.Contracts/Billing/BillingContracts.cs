@@ -104,7 +104,7 @@ public sealed record InvoiceDoc(
 /// <summary>Whether a cancelled bill can go back to saved, and if not, which entries are in the way.</summary>
 public sealed record InvoiceRestoreAvailability(bool Allowed, string? Reason);
 
-/// <summary>Whether a saved bill's number can be released, with a token identifying the bill being confirmed.</summary>
+/// <summary>Whether a bill's number can be released, with a token identifying the bill being confirmed.</summary>
 public sealed record InvoiceUndoAvailability(bool Allowed, string? Reason, string? Token);
 
 /// <summary>Explicit confirmation that the displayed bill was never issued, including its undo token.</summary>
