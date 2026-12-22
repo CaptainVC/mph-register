@@ -52,7 +52,24 @@ function openStyleForm(style) {
   breakdown.checked = !!s.showQuantityBreakdown;
   const combine = el("input", { type: "checkbox", id: "sf-combine" });
   combine.checked = s.combineSmallEntries !== false;
-  const users = mastersState.data.parties.filter((p) => p.billingStyle === s.name).map((p) => p.name);
+  const users = mastersState.data.parties.filter((p) => p.billingStyle === s.name).map((p) => p.name).sort((a, b) => a.localeCompare(b));
+  const partySearch = el("input", { type: "search", id: "style-party-search", placeholder: "Find a party…", "aria-label": "Find a party…", "data-instant": "" });
+  const partyRows = users.map((user) => el("li", { text: user, "data-no-i18n": "all" }));
+  const partyList = el("ul", { class: "style-party-list", "aria-label": "Parties using it", tabindex: "0" }, partyRows);
+  const noParties = el("p", { class: "muted hidden", text: "No parties match your search." });
+  partySearch.addEventListener("input", () => {
+    const tokens = partySearch.value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+    let matches = 0;
+    partyRows.forEach((row) => {
+      const visible = tokens.every((token) => row.textContent.toLocaleLowerCase().includes(token));
+      row.classList.toggle("hidden", !visible);
+      if (visible) matches++;
+    });
+    noParties.classList.toggle("hidden", matches > 0);
+    partyList.classList.toggle("hidden", matches === 0);
+    partyList.scrollTop = 0;
+  });
+  partySearch.addEventListener("keydown", (event) => { if (event.key === "Enter") event.preventDefault(); });
   const preview = el("div", { id: "sf-preview" });
   const read = () => ({
     originalName: style ? style.name : null, name: name.value, description: description.value, gpnColumn: gpn.value, dnColumn: dn.value, lotColumn: lot.value,
@@ -109,7 +126,7 @@ function openStyleForm(style) {
         el("div", { class: "checks" }, [checkbox(breakdown, "Show THAN like (15+28) on shared lines"), checkbox(combine, "Combine small entries (see Settings)")]),
       ]),
       section("Preview with sample entries", [preview], "Made by the real bill maker"),
-      users.length ? section("Parties using it", [el("p", { class: "muted", text: `${users.slice(0, 30).join(", ")}${users.length > 30 ? ` and ${num(users.length - 30)} more` : ""}` })]) : "",
+      users.length ? section("Parties using it", [partySearch, partyList, noParties]) : "",
     ],
     actions: [save, remove, el("button", { type: "button", class: "ghost", text: "Close", onclick: () => closeDrawer($("styleDrawer")) })],
   });
