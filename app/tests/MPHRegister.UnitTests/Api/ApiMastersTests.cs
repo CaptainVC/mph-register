@@ -23,7 +23,10 @@ public sealed class ApiFreshFolderTests(ApiFactory factory) : IClassFixture<ApiF
         Assert.False(info.GetProperty("showBillingStyles").GetBoolean());
         Assert.True(info.GetProperty("showPartywise").GetBoolean());
         Assert.True(info.GetProperty("showBills").GetBoolean());
-        Assert.True(info.GetProperty("showColors").GetBoolean());
+        Assert.True(info.GetProperty("showSisterFirms").GetBoolean());
+        Assert.False(info.GetProperty("showColors").GetBoolean());
+        Assert.False(info.GetProperty("showDashboard").GetBoolean());
+        Assert.False(info.GetProperty("showAawak").GetBoolean());
         var masters = await app.Get("/api/masters/full").Ok();
         Assert.Equal(0, masters.GetProperty("parties").GetArrayLength());
         Assert.Equal(0, masters.GetProperty("finishes").GetArrayLength());
@@ -303,32 +306,41 @@ public sealed class ApiMastersTests(ApiFactory factory) : IClassFixture<ApiFacto
         Assert.False(initial.GetProperty("showBillingStyles").GetBoolean());
         Assert.True(initial.GetProperty("showPartywise").GetBoolean());
         Assert.True(initial.GetProperty("showBills").GetBoolean());
-        Assert.True(initial.GetProperty("showColors").GetBoolean());
+        Assert.True(initial.GetProperty("showSisterFirms").GetBoolean());
+        Assert.False(initial.GetProperty("showColors").GetBoolean());
+        Assert.False(initial.GetProperty("showDashboard").GetBoolean());
+        Assert.False(initial.GetProperty("showAawak").GetBoolean());
 
         var saved = await app.Put("/api/settings", new
         {
             display = new DisplaySettings
             {
                 ShowBillingStyles = true,
-                ShowColors = false,
+                ShowColors = true,
                 ShowPartywise = false,
                 ShowBills = false,
+                ShowSisterFirms = false,
                 ShowExcelImport = false,
+                ShowAawak = true,
             },
         }).Ok();
         var display = saved.GetProperty("display");
         Assert.True(display.GetProperty("showBillingStyles").GetBoolean());
-        Assert.False(display.GetProperty("showColors").GetBoolean());
+        Assert.True(display.GetProperty("showColors").GetBoolean());
         Assert.False(display.GetProperty("showPartywise").GetBoolean());
         Assert.False(display.GetProperty("showBills").GetBoolean());
+        Assert.False(display.GetProperty("showSisterFirms").GetBoolean());
         Assert.False(display.GetProperty("showExcelImport").GetBoolean());
+        Assert.True(display.GetProperty("showAawak").GetBoolean());
 
         var updatedInfo = await app.Get("/api/info").Ok();
         Assert.True(updatedInfo.GetProperty("showBillingStyles").GetBoolean());
-        Assert.False(updatedInfo.GetProperty("showColors").GetBoolean());
+        Assert.True(updatedInfo.GetProperty("showColors").GetBoolean());
         Assert.False(updatedInfo.GetProperty("showPartywise").GetBoolean());
         Assert.False(updatedInfo.GetProperty("showBills").GetBoolean());
+        Assert.False(updatedInfo.GetProperty("showSisterFirms").GetBoolean());
         Assert.False(updatedInfo.GetProperty("showExcelImport").GetBoolean());
+        Assert.True(updatedInfo.GetProperty("showAawak").GetBoolean());
 
         await app.Put("/api/settings", new { display = new DisplaySettings() }).Ok();
     }

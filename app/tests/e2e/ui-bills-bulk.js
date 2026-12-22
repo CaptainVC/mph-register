@@ -53,45 +53,33 @@ const bill = (serial, extra = {}) => ({
     });
 
     const tick = (id) => page.locator(`#invoiceTable tr[data-id="${id}"] input[type=checkbox]`).click();
-    const undo = page.locator("#undoSelected");
+    const cancelBtn = page.locator("#cancelSelected");
 
     await page.goto(BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.locator('[data-view="bills"]').click();
     await page.locator('#view-bills [data-sub="saved"]').click();
     await page.waitForSelector('#invoiceTable tr[data-id="15"]');
-    assert.equal(await page.locator("#cancelSelected").isDisabled(), true);
-    assert.equal(await undo.isDisabled(), true);
+    assert.equal(await page.locator("#undoSelected").count(), 0, "only one Cancel button is shown");
+    assert.equal(await cancelBtn.isDisabled(), true);
 
-    // Ticking a row does not open the bill; the buttons follow the selection.
-    await tick(12);
-    assert.equal(await page.locator("#invoiceDrawer").getAttribute("open"), null);
-    assert.equal(await page.locator("#savedSelection").textContent(), "1 selected");
-    assert.equal(await page.locator("#cancelSelected").isEnabled(), true);
-    assert.equal(await undo.isDisabled(), true, "the newest bill is not ticked");
-    assert.ok((await undo.getAttribute("title")).includes("26-27\\JOB\\15"));
-    await tick(15);
-    assert.equal(await undo.isDisabled(), true, "bills between the ticked ones are not ticked");
+    // Ticking a row does not open the bill; selecting the newest two app bills frees their numbers newest-first.
     await tick(14);
-    assert.equal(await undo.isDisabled(), true, "bill 13 sits between 12 and 14");
-    await tick(13);
-    assert.equal(await undo.isDisabled(), true, "an imported bill can never release its number");
-    assert.ok((await undo.getAttribute("title")).includes("Imported"));
-    await tick(13);
-    await tick(12);
+    assert.equal(await page.locator("#invoiceDrawer").getAttribute("open"), null);
+    await tick(15);
     assert.equal(await page.locator("#savedSelection").textContent(), "2 selected");
-    assert.equal(await undo.isEnabled(), true, "14 and 15 are the newest two");
+    assert.equal(await cancelBtn.isEnabled(), true);
 
-    // Undo the newest two: declined first, then newest-first, with a failure stopping the rest.
-    await undo.click();
+    // Decline first, then fail on 14 so 15 completes and 14 stays ticked, then finish 14.
+    await cancelBtn.click();
     const body = await page.locator("#appDialogBody").textContent();
-    assert.ok(body.includes("26-27\\JOB\\15, 26-27\\JOB\\14"), body);
-    assert.ok(body.includes("never issued"));
+    assert.ok(body.includes("26-27\\JOB\\14, 26-27\\JOB\\15") || body.includes("26-27\\JOB\\15, 26-27\\JOB\\14"), body);
+    assert.ok(body.includes("free to reuse"), body);
     await page.locator("#appDialogCancel").click();
     assert.deepEqual(undone, []);
 
     failOn = 14;
-    await undo.click();
+    await cancelBtn.click();
     await page.locator("#appDialogConfirm").click();
     await page.locator("#appDialogBody", { hasText: "26-27\\JOB\\14: The bill has changed" }).waitFor();
     await page.locator("#appDialogConfirm").click();
@@ -100,30 +88,29 @@ const bill = (serial, extra = {}) => ({
     assert.equal(await page.locator("#savedSelection").textContent(), "1 selected", "only the bill that failed stays ticked");
 
     failOn = null;
-    await undo.click();
+    await cancelBtn.click();
     await page.locator("#appDialogConfirm").click();
     await page.waitForFunction(() => document.querySelectorAll("#invoiceTable tbody tr").length === 4);
     assert.deepEqual(undone, [15, 14]);
     await page.locator(".toast", { hasText: "Next bill number: 14." }).waitFor();
     assert.equal(await page.locator("#savedSelection").textContent(), "");
 
-    // Cancel several.
+    // Remaining bills (including imported Excel bill 13 at the top): Cancel selected marks all of them CANCELLED.
     await page.locator("#savedAll").click();
     assert.equal(await page.locator("#savedSelection").textContent(), "4 selected");
-    await page.locator("#cancelSelected").click();
-    assert.ok((await page.locator("#appDialogBody").textContent()).includes("The numbers stay used"));
+    await cancelBtn.click();
+    assert.ok((await page.locator("#appDialogBody").textContent()).includes("numbers stay used"));
     await page.locator("#appDialogCancel").click();
     assert.deepEqual(cancelled, []);
-    await page.locator("#cancelSelected").click();
+    await cancelBtn.click();
     await page.locator("#appDialogConfirm").click();
     await page.waitForFunction(() => [...document.querySelectorAll("#invoiceTable tbody tr")].every((tr) => tr.classList.contains("inactive")));
     assert.deepEqual(cancelled, [10, 11, 12, 13]);
     assert.equal(await page.locator("#savedSelection").textContent(), "");
     await tick(10);
-    assert.equal(await page.locator("#cancelSelected").isDisabled(), true, "nothing left to cancel");
-    assert.equal(await undo.isDisabled(), true, "a cancelled bill cannot release its number");
+    assert.equal(await cancelBtn.isDisabled(), true, "nothing left to cancel");
     assert.deepEqual(errors, []);
-    console.log("PASS: saved bills selection, newest-only undo with ordering and partial failure, bulk cancel, and row click unchanged.");
+    console.log("PASS: saved bills unified smart Cancel selected frees latest numbers, handles partial failure, and cancels earlier/Excel bills.");
   } finally {
     await browser.close();
   }

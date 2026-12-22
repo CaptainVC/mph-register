@@ -45,7 +45,7 @@ const ENTRY_FIELDS = ["inwardNo", "entryDate", "party", "designNo", "lotNo", "re
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 // Posts that only work something out (counts, drafts, previews) and change nothing.
-const READ_ONLY_POSTS = /^\/api\/(billing\/(count|compute|build|numbers|excel\/preview)|masters\/style\/preview)(\?|$)/;
+const READ_ONLY_POSTS = /^\/api\/(billing\/(count|compute|build|numbers|excel\/preview)|masters\/style\/preview|data\/restore\/preview)(\?|$)/;
 
 async function api(path, options = {}) {
   const init = { ...options, headers: { ...(options.headers || {}) } };

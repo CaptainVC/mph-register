@@ -82,8 +82,10 @@ const COLUMN_CELLS = ":is(thead th, tr[data-entry-id] > td)";
 function columnSetStyles() {
   const hidden = (set) => COLUMNS.flatMap(([title], i) => (COLUMN_SETS[set].includes(title) ? [] : [`:nth-child(${i + 1})`])).join(", ");
   const balance = COLUMNS.findIndex(([title]) => title === "BALANCE") + 1;
+  const aawak = COLUMNS.findIndex(([title]) => title === "Aawak") + 1;
   return [
     ...Object.keys(COLUMN_SETS).map((set) => `table.cols-${set} ${COLUMN_CELLS}:is(${hidden(set)}) { display: none; }`),
+    `body.hide-aawak ${COLUMN_CELLS}:nth-child(${aawak}), body.hide-aawak .filter-split[data-filter-key="aawakNone"] { display: none; }`,
     // In All, BALANCE stays at the right edge while the wide table is scrolled; the row's own colour still shows.
     `table.cols-all ${COLUMN_CELLS}:nth-child(${balance}) { position: sticky; right: 0; box-shadow: -2px 0 0 var(--line); }`,
     `:where(table.cols-all) tr[data-entry-id] > td:nth-child(${balance}) { z-index: 1; background: var(--panel); }`,

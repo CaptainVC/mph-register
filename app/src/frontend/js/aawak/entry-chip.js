@@ -20,6 +20,7 @@ function arrivalChip(a, text) {
 
 async function refreshEntryAawak() {
   const box = $("entryAawak");
+  if (state.info?.showAawak !== true) { box.replaceChildren(); return; }
   const editing = state.editing;
   if (editing?.aawak?.length) {
     box.replaceChildren(el("span", { class: "label", text: "Came on " }), ...editing.aawak.flatMap((a, i) => [i ? ", " : "",
@@ -29,7 +30,7 @@ async function refreshEntryAawak() {
   const date = $("entryDate").value;
   const party = $("party").value.trim();
   const number = Number($("inwardNo").value);
-  if (!date || !party || state.info?.showAawak === false) { box.replaceChildren(); return; }
+  if (!date || !party) { box.replaceChildren(); return; }
   const candidates = await api(`/api/arrivals/candidates?${new URLSearchParams({ date, party })}`);
   if (state.editing !== editing || $("party").value.trim() !== party) return;
   const naming = candidates.filter((c) => number && slipNumbers(c.inwardText).includes(number));

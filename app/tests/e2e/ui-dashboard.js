@@ -27,7 +27,11 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
 
   await page.goto(BASE);
   await page.waitForFunction(() => document.getElementById("inwardNo").value !== "");
-  await page.evaluate(() => setLanguageChoice("en"));
+  await page.evaluate(async () => {
+    const s = await api("/api/settings");
+    await api("/api/settings", { method: "PUT", json: { display: { ...s.display, language: "en", showDashboard: true } } });
+    await refreshInfo();
+  });
 
   // ---------- Opens with figures, insights and charts ----------
   check("dashboard tab is shown", await page.isVisible(".tab[data-view=dashboard]"));

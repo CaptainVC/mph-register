@@ -120,7 +120,7 @@ function rowFilters(container, onChange, toggle, definitions = ROW_FILTERS) {
         setMode(filter.key, mode);
         onChange();
       });
-      const chip = el("div", { class: "filter-split", "data-mode": "any" }, [button, trigger, menu]);
+      const chip = el("div", { class: "filter-split", "data-mode": "any", "data-filter-key": filter.key }, [button, trigger, menu]);
       chips.push({ filter, group: filter.group || caption, chip, button, count, select });
       return chip;
     })),

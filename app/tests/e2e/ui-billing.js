@@ -167,12 +167,13 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   check("style in use cannot be deleted", await page.isDisabled("#sf-delete"));
   await closeWindow();
 
-  // Hide Billing styles again and verify it disappears.
+  // Hide Billing styles again and enable Colours for the colour list check.
   await page.click("#menuToggle");
   await page.waitForSelector("#sideMenu[open]");
   await page.click("#menuSettings");
   await page.waitForSelector("#feature-billing-styles");
   await page.uncheck("#feature-billing-styles");
+  await page.check("#feature-colors");
   await page.click("#firm-save");
   await page.waitForFunction(() => document.getElementById("toasts").textContent.includes("Settings saved"));
   await page.click(".tab[data-view=masters]");
@@ -188,6 +189,13 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   await page.click(".subtab[data-sub=colors]");
   await page.waitForFunction(() => document.querySelectorAll("#colorTable tbody tr").length === 33);
   check("colour list comes from the config file", (await page.textContent('#colorTable tr[data-color="dark blue"]')).includes("#00008b"));
+  await page.click("#menuToggle");
+  await page.waitForSelector("#sideMenu[open]");
+  await page.click("#menuSettings");
+  await page.waitForSelector("#feature-colors");
+  await page.uncheck("#feature-colors");
+  await page.click("#firm-save");
+  await page.waitForFunction(() => document.getElementById("toasts").textContent.includes("Settings saved"));
 
   // ---------- Dark mode via right-side menu: kept in the config file ----------
   await page.click("#menuToggle");
@@ -358,7 +366,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   check("edit saved bill", true);
   await page.click("#ie-cancel");
   await page.waitForSelector("#appDialog[open]");
-  check("cancel bill opens custom confirmation modal", (await page.textContent("#appDialogBody")).includes("CANCELLED"));
+  check("cancel bill opens custom confirmation modal", (await page.textContent("#appDialogBody")).includes("free to use for your next bill"));
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.querySelector("#appDialog[open]"));
   check("Escape dismisses custom modal without closing the bill drawer", Boolean(await page.$("#invoiceDrawer[open]")));
@@ -370,9 +378,8 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   await page.click("#ie-cancel");
   await page.waitForSelector("#appDialog[open]");
   await page.click("#appDialogConfirm");
-  await page.waitForFunction(() => document.querySelector("#invoiceEditor h2").textContent.includes("CANCELLED"));
-  check("cancel bill", (await page.textContent("#invoiceTable")).includes("CANCELLED"));
-  await closeWindow();
+  await page.waitForFunction(() => !document.querySelector("#invoiceDrawer").open && document.querySelectorAll("#invoiceTable tbody tr").length === 1);
+  check("cancel latest bill removes it and frees its number", (await page.textContent("#toasts")).includes("Next bill number: 280"));
 
   // Register shows bill number
   await page.click(".tab[data-view=register]");

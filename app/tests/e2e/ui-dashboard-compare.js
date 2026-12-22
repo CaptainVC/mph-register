@@ -29,6 +29,8 @@ async function call(path, method = "GET", body) {
 }
 
 async function seed() {
+  const settings = await call("/api/settings");
+  await call("/api/settings", "PUT", { display: { ...settings.display, showDashboard: true } });
   await call("/api/masters/group", "POST", { name: "CMP TEST GROUP", active: true });
   await call("/api/masters/finish", "POST", { name: FINISH, active: true, group: "CMP TEST GROUP", color: "black" });
   await call("/api/masters/style", "POST", {

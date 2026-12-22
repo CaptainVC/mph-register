@@ -35,6 +35,11 @@ const invoice = (id, month, extra = {}) => ({
       invoice(4, "2026-04"), invoice(5, "2026-11", { status: "cancelled" }),
       invoice(6, "2027-03"), invoice(7, "2027-04"), invoice(8, "2023-12", { source: "excel" }),
     ];
+    await page.route("**/api/info", async (route) => {
+      const resp = await route.fetch();
+      const json = await resp.json();
+      return route.fulfill({ json: { ...json, showAawak: true, showDashboard: true } });
+    });
     await page.route("**/api/months", (route) => {
       const months = [...new Set(entries.map((e) => e.registerMonth))].sort().reverse();
       return route.fulfill({ json: months.map((month) => ({ month, entries: entries.filter((e) => e.registerMonth === month).length })) });

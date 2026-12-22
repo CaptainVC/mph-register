@@ -212,14 +212,17 @@ public sealed record DisplaySettings
     /// <summary>Show the Bills screens.</summary>
     public bool ShowBills { get; init; } = true;
 
-    /// <summary>Show the Colours subsection under Masters.</summary>
-    public bool ShowColors { get; init; } = true;
+    /// <summary>Show the Sister firms subsection under Masters.</summary>
+    public bool ShowSisterFirms { get; init; } = true;
 
-    /// <summary>Show the Dashboard screen (income, unbilled work, GST and parties).</summary>
-    public bool ShowDashboard { get; init; } = true;
+    /// <summary>Show the Colours subsection under Masters (hidden by default).</summary>
+    public bool ShowColors { get; init; }
 
-    /// <summary>Show the Aawak screen (goods arriving at the gate).</summary>
-    public bool ShowAawak { get; init; } = true;
+    /// <summary>Show the Dashboard screen (income, unbilled work, GST and parties; hidden by default).</summary>
+    public bool ShowDashboard { get; init; }
+
+    /// <summary>Show the Aawak screen (goods arriving at the gate; hidden by default).</summary>
+    public bool ShowAawak { get; init; }
 }
 
 /// <summary>How Aawak rows are matched with inward slips.</summary>

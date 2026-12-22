@@ -18,6 +18,8 @@ async function call(path, method = "GET", body) {
 }
 
 async function seed() {
+  const settings = await call("/api/settings");
+  await call("/api/settings", "PUT", { display: { ...settings.display, showAawak: true } });
   await call("/api/masters/group", "POST", { name: "Aawak UI GROUP F", active: true });
   await call("/api/masters/finish", "POST", { name: "Aawak UI FINISH", active: true, group: "Aawak UI GROUP F", color: "black" });
   await call("/api/masters/style", "POST", {
