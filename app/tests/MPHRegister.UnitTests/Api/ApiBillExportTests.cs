@@ -140,6 +140,46 @@ public sealed class ApiBillExportTests
     }
 
     [Fact]
+    public async Task An_actual_excel_import_can_release_its_number_but_the_same_file_remains_in_import_history()
+    {
+        using var source = new ApiFactory();
+        using var sourceApp = await Ready(source);
+        var id = (await SavedBill(sourceApp, 1)).GetProperty("id").GetInt64();
+        using var exportForm = Form(Workbook(), new { ids = new[] { id } });
+        using var response = await sourceApp.PostAsync(new Uri("/api/billing/excel/export", UriKind.Relative), exportForm);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var filled = await response.Content.ReadAsByteArrayAsync();
+
+        using var target = new ApiFactory();
+        using var app = await Ready(target);
+        await app.Post("/api/entries", Setup.Entry(1, "EXP A", month: "2026-11")).Ok();
+        using var importForm = new MultipartFormDataContent
+        {
+            { new ByteArrayContent(filled), "file", "MPH BILL--NOV.-26-27.xlsm" },
+            { new StringContent("true"), "commit" },
+        };
+        var imported = await app.PostAsync(new Uri("/api/billing/import", UriKind.Relative), importForm).Ok();
+        Assert.True(imported.GetProperty("imported").GetBoolean(), imported.ToString());
+        var listed = Assert.Single((await app.Get("/api/invoices").Ok()).EnumerateArray());
+        var importedId = listed.GetProperty("id").GetInt64();
+        var doc = await app.Get($"/api/invoices/{importedId}").Ok();
+        Assert.Equal("excel", doc.GetProperty("source").GetString());
+        Assert.True(doc.GetProperty("undoSave").GetProperty("allowed").GetBoolean());
+        await app.Post($"/api/invoices/{importedId}/undo-save", new
+        {
+            neverIssued = true, token = doc.GetProperty("undoSave").GetProperty("token").GetString(),
+        }).Ok();
+        Assert.Empty((await app.Get("/api/invoices").Ok()).EnumerateArray());
+        using var repeatForm = new MultipartFormDataContent
+        {
+            { new ByteArrayContent(filled), "file", "MPH BILL--NOV.-26-27.xlsm" },
+            { new StringContent("true"), "commit" },
+        };
+        var repeat = await app.PostAsync(new Uri("/api/billing/import", UriKind.Relative), repeatForm).Ok();
+        Assert.Contains(repeat.GetProperty("errors").EnumerateArray(), e => e.GetString()!.Contains("already imported", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Export_needs_ticked_bills_and_a_workbook_it_can_write()
     {
         using var factory = new ApiFactory();

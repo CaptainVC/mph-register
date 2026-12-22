@@ -147,16 +147,21 @@ Object.assign(window.mphI18n.exact, {
   "Restoring puts the bill back as saved and marks its entries billed on it again.": "वापस लाने पर बिल फिर से Save हो जाता है और इसकी Entries दोबारा इसी बिल पर Billed मानी जाती हैं।",
   "Only a cancelled bill can be restored.": "सिर्फ़ Cancelled बिल को वापस लाया जा सकता है।",
   "Undo save & release number": "Save Undo करें और नंबर वापस लें",
+  "Undo import & release number": "Import Undo करें और नंबर वापस लें",
+  "Undo imported bill": "Import किया बिल Undo करें",
+  "Never issued - release number": "बिल जारी नहीं हुआ - नंबर वापस लें",
+  "Save or discard your changes before releasing this number.": "नंबर वापस लेने से पहले बदलाव Save करें या हटा दें।",
+  "The bill will be removed from the app and cannot be restored here. Linked entries not billed elsewhere can be billed again. The number can be reused; you may need to type it manually. Your Excel file will not change, and the same unchanged file cannot be imported again. Only continue if this bill was never issued to a customer, reported for GST, or given an IRN.":
+    "बिल ऐप से हट जाएगा और यहाँ वापस नहीं लाया जा सकेगा। इसकी Linked Entries का बिल दोबारा बन सकता है अगर वे कहीं और Billed नहीं हैं। नंबर दोबारा इस्तेमाल हो सकता है; उसे खुद लिखना पड़ सकता है। आपकी Excel File नहीं बदलेगी और बिना बदलाव वाली वही File दोबारा Import नहीं होगी। आगे तभी बढ़ें जब बिल कभी Customer को जारी नहीं हुआ, GST में Report नहीं हुआ और उसका IRN नहीं बना।",
+  "The imported bill was removed. Reopen Bills to refresh the lists.": "Import किया बिल हट गया। Lists Refresh करने के लिए Bills फिर से खोलें।",
   "Never issued - undo save": "बिल जारी नहीं हुआ - Save Undo करें",
   "This makes the entries unbilled and releases the number for the next bill. Confirm only if this bill was never issued to a customer, reported for GST, or given an IRN. Undo history is kept.":
     "इससे Entries बिना बिल की हो जाएँगी और नंबर अगले बिल के लिए वापस मिलेगा। Confirm केवल तभी करें जब बिल कभी Customer को जारी नहीं हुआ, GST में Report नहीं हुआ और कोई IRN नहीं बना। Undo की History रहेगी।",
-  "Undo history is kept. Only the latest never-issued app bill can release its number.":
-    "Undo की History रहेगी। केवल App के सबसे आखिरी, कभी जारी न हुए बिल का नंबर वापस मिल सकता है।",
   "Save or discard your changes before undoing this bill's save.": "इस बिल का Save Undo करने से पहले अपने बदलाव Save करें या हटा दें।",
   "Confirm that this bill was never issued to a customer, reported for GST, or given an IRN.":
     "Confirm करें कि बिल कभी Customer को जारी नहीं हुआ, GST में Report नहीं हुआ और कोई IRN नहीं बना।",
   "A cancelled bill keeps its number and cannot be undone.": "Cancelled बिल का नंबर इस्तेमाल में रहता है और उसका Save Undo नहीं हो सकता।",
-  "Imported Excel bills cannot release their numbers.": "Excel से Import किए गए बिलों के नंबर वापस नहीं मिल सकते।",
+  "This bill cannot release its number.": "इस बिल का नंबर वापस नहीं लिया जा सकता।",
   "A later bill exists in this financial year, even if it is cancelled or for another party.":
     "इस Financial Year में इसके बाद का बिल है, भले ही वह Cancelled हो या दूसरी पार्टी का हो।",
   "The next bill number has been changed. It cannot be rewound by undoing this save.":

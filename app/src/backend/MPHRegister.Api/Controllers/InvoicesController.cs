@@ -32,7 +32,7 @@ public sealed class InvoicesController(IInvoiceService invoices, IInvoicePdfServ
     [HttpPost("{id:long}/restore")]
     public ActionResult<InvoiceDoc> Restore(long id) => invoices.Restore(id);
 
-    /// <summary>Undoes only the latest app save, after explicit confirmation that the bill was never issued.</summary>
+    /// <summary>Releases an imported bill or the latest app save after confirmation that it was never issued.</summary>
     [HttpPost("{id:long}/undo-save")]
     public ActionResult<UndoInvoiceSaveResult> UndoSave(long id, [FromBody] UndoInvoiceSaveRequest request) => invoices.UndoSave(id, request);
 
