@@ -17,7 +17,7 @@ function billBannerInfo(report, ok, attentionCount) {
     return {
       tone: "done",
       title: `Imported ✓ ${num(report.invoices)} bills`,
-      subtitle: "Bills are saved safely and their inward entries are linked. A backup was taken first.",
+      subtitle: "Bills are saved safely. Check the report for any lines that could not be linked. A backup was taken first.",
     };
   }
   if (!ok) {
@@ -32,6 +32,13 @@ function billBannerInfo(report, ok, attentionCount) {
       tone: "info",
       title: `Nothing new — all ${num(report.alreadyInApp)} bills are already in the app`,
       subtitle: "Every bill in this workbook is already saved in the app with the exact same details.",
+    };
+  }
+  if (report.invoices === 0) {
+    return {
+      tone: "info",
+      title: "Nothing new to import",
+      subtitle: "No new bills were found in this workbook.",
     };
   }
   if (attentionCount > 0) {
@@ -173,7 +180,7 @@ function renderBillImport(report) {
       meta: report.fileName ? [{ label: "File", value: report.fileName, raw: true }] : [],
     }),
     importKpiRow(kpis),
-    report.addedParties?.length ? el("div", { class: "ir-party-note", text: `New parties (added as inactive with the workbook's details): ${report.addedParties.join(", ")}` }) : "",
+    report.addedParties?.length ? el("div", { class: "ir-party-note", text: `Parties ${report.imported ? "added" : "to add"} as inactive: ${report.addedParties.join(", ")}` }) : "",
     ...issueSections,
     checkedBillsSection(report.bills),
     ...(report.unmatchedLines.length ? [unmatchedLinesTable(report.unmatchedLines, "billUnmatchedSection")] : []),
@@ -194,6 +201,7 @@ function renderBillImport(report) {
   if (report.imported) toast(`Imported ${num(report.invoices)} bills`);
   else if (ok && report.invoices === 0) toast("Nothing new to import", "warn");
   else if (!ok) toast(`Problems found in the bill workbook (${num(report.errors.length)}): nothing imported`, "err");
+  else if (attentionCount) toast("Check passed with warnings — review the report.", "warn");
   else toast(`Check passed: ${num(report.invoices)} bills ready to import`);
 }
 
@@ -376,15 +384,10 @@ function leftoverPanel(leftovers) {
 }
 
 function showBillImportError(error) {
-  const errors = error.errors || [error.message];
-  $("billImportResult").replaceChildren(el("div", { class: "report err" }, [
-    importBanner({ tone: "err", title: "Cannot import", subtitle: "Fix the problem below and click 1. Check file again." }),
-    importIssueBucket({ heading: "Must fix before importing", tone: "err", groups: groupByClassifier(errors, classifyBillError), defaultOpen: true }),
-  ]));
-  toast(errors.length > 1 ? `Cannot import: ${errors[0]} (and ${num(errors.length - 1)} more)` : `Cannot import: ${errors[0]}`, "err");
+  importRequestError($("billImportResult"), error, classifyBillError, false);
 }
 
-$("billImportFile").addEventListener("change", () => { $("billImportRun").disabled = true; $("billImportResult").replaceChildren(); });
+$("billImportFile").addEventListener("change", () => { $("billImportRun").disabled = true; $("billImportResult").replaceChildren(); billsState.importReport = null; });
 $("billImportCancel").addEventListener("click", () => {
   $("billImportFile").value = "";
   $("billImportRun").disabled = true;
@@ -396,27 +399,31 @@ $("billImportCheck").addEventListener("click", async () => {
   $("billImportCheck").disabled = true;
   $("billImportRun").disabled = true;
   $("billImportCancel").disabled = true;
+  $("billImportFile").disabled = true;
   importBusy($("billImportResult"), "Checking the bill workbook…");
   try { renderBillImport(await sendBillImport(false)); } catch (error) {
     showBillImportError(error);
   } finally {
     $("billImportCheck").disabled = false;
     $("billImportCancel").disabled = false;
+    $("billImportFile").disabled = false;
   }
 });
 $("billImportRun").addEventListener("click", async () => {
   $("billImportCheck").disabled = true;
   $("billImportRun").disabled = true;
   $("billImportCancel").disabled = true;
+  $("billImportFile").disabled = true;
   importBusy($("billImportResult"), "Importing bills…");
   try {
     renderBillImport(await sendBillImport(true));
     state.entriesCache.clear();
   } catch (error) {
-    showBillImportError(error);
+    importRequestError($("billImportResult"), error, classifyBillError, true);
   } finally {
     $("billImportCheck").disabled = false;
     $("billImportCancel").disabled = false;
+    $("billImportFile").disabled = false;
   }
 });
 

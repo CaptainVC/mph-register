@@ -52,22 +52,7 @@ async function sendImport(commit) {
 }
 
 function renderImportError(errors) {
-  toast(errors.length > 1 ? `Cannot import: ${errors[0]} (and ${num(errors.length - 1)} more)` : `Cannot import: ${errors[0]}`, "err");
-  const groups = groupByClassifier(errors, classifyInwardError);
-  $("importResult").replaceChildren(el("div", { class: "report err" }, [
-    importBanner({
-      tone: "err",
-      title: "Cannot import",
-      subtitle: "Fix the problem below and click 1. Check file again.",
-    }),
-    importIssueBucket({
-      id: "importErrorsBucket",
-      heading: "Must fix before importing",
-      tone: "err",
-      groups,
-      defaultOpen: true,
-    }),
-  ]));
+  importRequestError($("importResult"), { errors }, classifyInwardError, false);
 }
 
 function inwardBannerInfo(report, ok, update, attentionCount) {
@@ -176,7 +161,7 @@ function renderReport(report) {
       titleId: "importUpdatedTitle",
       listId: "importUpdatedList",
       title: "Updated entries",
-      hint: "These existing entries will be updated with what changed in Excel.",
+      hint: report.imported ? "These existing entries were updated with what changed in Excel." : "These existing entries will be updated with what changed in Excel.",
       tone: "changed",
       count: report.changes.length,
       open: report.changes.length <= 25,
@@ -189,7 +174,7 @@ function renderReport(report) {
       titleId: "importAddedTitle",
       listId: "importAddedList",
       title: "New entries",
-      hint: "These rows from Excel will be added as new entries in the Register.",
+      hint: report.imported ? "These rows from Excel were added as new entries in the Register." : "These rows from Excel will be added as new entries in the Register.",
       tone: "ok",
       count: report.added.length,
       open: report.added.length <= 15,
@@ -211,7 +196,7 @@ function renderReport(report) {
     sections.push(importGroupCard({
       id: "importNotInWorkbookGroup",
       title: "Not in the workbook",
-      hint: "Imported entries missing from Excel will be removed; entries you typed directly in the app stay safe.",
+      hint: report.imported ? "Imported entries missing from Excel were removed; entries you typed directly in the app stayed safe." : "Imported entries missing from Excel will be removed; entries you typed directly in the app stay safe.",
       tone: report.removedEntries > 0 ? "err" : "neutral",
       count: report.notInWorkbook.length,
       open: report.removedEntries > 0 || report.notInWorkbook.length <= 15,
@@ -255,6 +240,7 @@ function renderReport(report) {
       : `Imported ${num(report.entries)} entries into ${month}`);
   } else if (!ok) toast(`Problems found in the workbook (${num(report.errors.length)}): nothing imported`, "err");
   else if (report.upToDate) toast(`${month} is up to date: no new changes in this workbook`, "warn");
+  else if (attentionCount) toast("Check passed with warnings — review the report.", "warn");
   else toast(`Check passed: ready to ${update ? "update" : "import"} ${month}`);
   $("runImport").disabled = !ok || report.imported || report.upToDate;
   state.importRemoves = report.imported ? 0 : report.removedEntries;
@@ -273,7 +259,7 @@ async function showImportInRegister(filterKey, month) {
 
 $("previewImport").addEventListener("click", async () => {
   if (!$("importFile").files[0]) { renderImportError(["Choose a workbook first."]); return; }
-  $("previewImport").disabled = true;
+  for (const id of ["previewImport", "cancelImport", "importFile", "importFinancialYear", "importMonth"]) $(id).disabled = true;
   $("runImport").disabled = true;
   importBusy($("importResult"), "Checking the workbook…");
   try {
@@ -282,7 +268,7 @@ $("previewImport").addEventListener("click", async () => {
   } catch (error) {
     renderImportError(error.errors || [error.message]);
   } finally {
-    $("previewImport").disabled = false;
+    for (const id of ["previewImport", "cancelImport", "importFile", "importFinancialYear", "importMonth"]) $(id).disabled = false;
   }
 });
 
@@ -296,17 +282,25 @@ $("runImport").addEventListener("click", async () => {
     cancelText: "Go back",
     tone: "danger",
   }))) return;
-  $("previewImport").disabled = true;
+  for (const id of ["previewImport", "cancelImport", "importFile", "importFinancialYear", "importMonth"]) $(id).disabled = true;
   $("runImport").disabled = true;
   importBusy($("importResult"), "Importing the workbook…");
   try {
     const report = await sendImport(true);
-    if (report) renderReport(report);
-    state.entriesCache.clear();
-    await Promise.all([loadMasters(), refreshInfo(), fillMonthSelect($("registerViewMonth"), true), fillMonthSelect($("partyViewMonth"), true)]);
+    if (report) {
+      renderReport(report);
+      if (report.imported) {
+        state.entriesCache.clear();
+        try {
+          await Promise.all([loadMasters(), refreshInfo(), fillMonthSelect($("registerViewMonth"), true), fillMonthSelect($("partyViewMonth"), true)]);
+        } catch (error) {
+          importRefreshError($("importResult"), error);
+        }
+      }
+    }
   } catch (error) {
-    renderImportError(error.errors || [error.message]);
+    importRequestError($("importResult"), error, classifyInwardError, true);
   } finally {
-    $("previewImport").disabled = false;
+    for (const id of ["previewImport", "cancelImport", "importFile", "importFinancialYear", "importMonth"]) $(id).disabled = false;
   }
 });
