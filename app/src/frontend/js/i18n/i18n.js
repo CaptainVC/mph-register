@@ -57,7 +57,11 @@
     return translated === core ? raw : `${lead}${translated}${trail}`;
   }
 
+  const FAST_SKIP_CELL = /^[\s0-9,./₹-]*$/;
+  const FAST_DATE_CELL = /^\s*\d{2}\/[A-Z][a-z]{2}\/\d{2}\s*$/;
+
   function translateTableCell(raw, td) {
+    if (!raw || FAST_SKIP_CELL.test(raw) || FAST_DATE_CELL.test(raw)) return raw;
     const match = /^(\s*)([\s\S]*?)(\s*)$/.exec(raw);
     if (!match || !match[2]) return raw;
     const [, lead, core, trail] = match;
@@ -101,11 +105,20 @@
     return raw;
   }
 
+  function isSelfIgnored(el) {
+    const tag = el.tagName;
+    if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT" || tag === "DATALIST" || tag === "SVG") return true;
+    if (el.dataset?.noI18n === "all") return true;
+    const cl = el.classList;
+    if (!cl || !cl.length) return false;
+    return cl.contains("sheet") || cl.contains("config-path") || cl.contains("words")
+      || cl.contains("party-name") || cl.contains("finish-name") || cl.contains("inward") || cl.contains("pick-name");
+  }
+
   function isIgnoredElement(node) {
     const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
     if (!el) return true;
-    const tag = el.tagName;
-    if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT" || tag === "DATALIST") return true;
+    if (isSelfIgnored(el)) return true;
     if (el.closest(".sheet, .config-path, .words, .party-name, .finish-name, .inward, .pick-name, [data-no-i18n='all']")) return true;
     return false;
   }
@@ -129,14 +142,11 @@
   let lastDocTitle = null;
   let applying = false;
 
-  function translateTextNode(node, lang) {
+  function translateTextNode(node, lang, trusted = false) {
     const parent = node.parentElement;
-    if (!parent || isIgnoredElement(parent)) return;
-    if (parent.dataset.noI18n === "text") return;
-
-    // Combo list items contain party/finish names: only translate empty placeholder and inactive tag.
-    const comboLi = parent.closest(".combo-list:not([data-dropdown-options]) li");
-    if (comboLi && !comboLi.classList.contains("empty") && !parent.classList.contains("tag")) return;
+    if (!parent) return;
+    if (trusted ? isSelfIgnored(parent) : isIgnoredElement(parent)) return;
+    if (parent.dataset?.noI18n === "text") return;
 
     const cur = node.nodeValue;
     // English puts back only what Hinglish changed; Hinglish keeps the English of a node it has not seen yet.
@@ -149,23 +159,36 @@
       return;
     }
 
+    const tag = parent.tagName;
+    if (tag === "TD") {
+      if (!cur || FAST_SKIP_CELL.test(cur) || FAST_DATE_CELL.test(cur)) return;
+      if (!origText.has(node) || !lastText.has(node) || cur !== lastText.get(node)) origText.set(node, cur);
+      const en = origText.get(node);
+      const hi = translateTableCell(en, parent);
+      if (cur !== hi) node.nodeValue = hi;
+      lastText.set(node, hi);
+      return;
+    }
+
+    // Combo list items contain party/finish names: only translate empty placeholder and inactive tag.
+    if (tag === "LI" || tag === "SPAN") {
+      const comboLi = parent.closest(".combo-list:not([data-dropdown-options]) li");
+      if (comboLi && !comboLi.classList.contains("empty") && !parent.classList.contains("tag")) return;
+    }
+
     if (!origText.has(node) || !lastText.has(node) || cur !== lastText.get(node)) {
       origText.set(node, cur);
     }
     const en = origText.get(node);
 
     let hi = en;
-    const dataControl = parent.matches(".dropdown-value, option") ? parent.parentElement
-      : parent.matches("[data-dropdown-options] li") ? parent.parentElement.previousElementSibling : null;
-    if (dataControl && (isDataSelect(dataControl) || dataControl.matches("[data-no-i18n='all']"))) {
+    const dataControl = (tag === "OPTION" || parent.classList.contains("dropdown-value")) ? parent.parentElement
+      : (tag === "LI" && parent.parentElement?.hasAttribute("data-dropdown-options")) ? parent.parentElement.previousElementSibling : null;
+    if (dataControl && (isDataSelect(dataControl) || dataControl.dataset?.noI18n === "all")) {
       const trimmed = en.trim();
       if (EXACT[trimmed] || /\((not found|not in the colour list)\)$/.test(trimmed)) hi = translate(en);
-    } else if (parent.tagName === "TD") {
-      hi = translateTableCell(en, parent);
     } else if (parent.classList.contains("style-box")) {
       hi = trStyleSummary(en);
-    } else if (parent.tagName === "LI" && parent.parentElement?.classList.contains("warnings")) {
-      hi = translate(en);
     } else {
       hi = translate(en);
     }
@@ -174,7 +197,7 @@
     lastText.set(node, hi);
   }
 
-  function translateElementAttrs(el, lang) {
+  function translateElementAttrs(el, lang, trusted = false) {
     if (lang === "en") {
       const last = lastAttrs.get(el);
       if (!last) return;
@@ -185,8 +208,9 @@
       lastAttrs.delete(el);
       return;
     }
-    if (!ATTRS.some((attr) => el.hasAttribute(attr))) return;
-    if (isIgnoredElement(el)) return;
+    if (!el.attributes.length) return;
+    if (!el.hasAttribute("title") && !el.hasAttribute("placeholder") && !el.hasAttribute("aria-label") && !el.hasAttribute("alt")) return;
+    if (!trusted && isIgnoredElement(el)) return;
     let orig = origAttrs.get(el);
     let last = lastAttrs.get(el);
     if (!orig) { orig = {}; origAttrs.set(el, orig); }
@@ -217,12 +241,17 @@
     if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return;
     if (root.nodeType === Node.ELEMENT_NODE) {
       if (isIgnoredElement(root)) return;
-      translateElementAttrs(root, lang);
+      translateElementAttrs(root, lang, true);
     }
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (node.nodeType === Node.ELEMENT_NODE && isSelfIgnored(node)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (node.nodeType === Node.TEXT_NODE) translateTextNode(node, lang);
-      else translateElementAttrs(node, lang);
+      if (node.nodeType === Node.TEXT_NODE) translateTextNode(node, lang, true);
+      else translateElementAttrs(node, lang, true);
     }
   }
 

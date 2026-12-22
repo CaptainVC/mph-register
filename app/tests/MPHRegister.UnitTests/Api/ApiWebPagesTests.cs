@@ -53,9 +53,15 @@ public sealed partial class ApiWebPagesTests(ApiFactory factory) : IClassFixture
             var html = await app.GetStringAsync(new Uri(page, UriKind.Relative));
             loaded.AddRange(Linked().Matches(html).Select(m => "/" + m.Groups["path"].Value));
         }
-        var css = await app.GetStringAsync(new Uri("/css/app.css", UriKind.Relative));
-        loaded.AddRange(Imported().Matches(css).Select(m => "/css/" + m.Groups["path"].Value));
+        var sources = new ManifestEmbeddedFileProvider(typeof(AppOptions).Assembly, "wwwroot");
+        string rawCss;
+        using (var reader = new StreamReader(sources.GetFileInfo("/css/app.css").CreateReadStream()))
+            rawCss = await reader.ReadToEndAsync();
+        loaded.AddRange(Imported().Matches(rawCss).Select(m => "/css/" + m.Groups["path"].Value));
         Assert.Contains("/css/layout/laptop.css", loaded);
+        var servedCss = await app.GetStringAsync(new Uri("/css/app.css", UriKind.Relative));
+        Assert.DoesNotContain("@import url(", servedCss, StringComparison.Ordinal);
+        Assert.Contains("url(\"../assets/fonts/Geist-Variable.woff2\")", servedCss, StringComparison.Ordinal);
         foreach (var path in loaded.Distinct())
         {
             using var response = await app.GetAsync(new Uri(path, UriKind.Relative));
@@ -114,6 +120,24 @@ public sealed partial class ApiWebPagesTests(ApiFactory factory) : IClassFixture
         Assert.Equal("<body>\n  <div>\n    <p>Hi</p>\n  </div>\n</body>\n", reader.ReadToEnd());
         Assert.Equal("<div>\n  <p>Hi</p>\n</div>\n".Length, pages.GetFileInfo("/views/part.html").Length);
         Assert.Contains("views/none.html", Assert.Throws<FileNotFoundException>(() => pages.GetFileInfo("/broken.html")).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Css_imports_are_inlined_and_relative_urls_are_rewritten()
+    {
+        using var folder = Make.Folder();
+        Directory.CreateDirectory(folder.File("css/base"));
+        File.WriteAllText(folder.File("css/app.css"), "@import url(\"base/fonts.css\");\nbody { color: red; }\n");
+        File.WriteAllText(folder.File("css/base/fonts.css"), "@font-face { src: url(\"../../assets/fonts/a.woff2\"); }\n.x { background: url(\"data:image/svg+xml,%3Csvg/%3E\"); }\n");
+        using var physical = new PhysicalFileProvider(folder.Path);
+        var pages = new PageFileProvider(physical);
+
+        using var reader = new StreamReader(pages.GetFileInfo("/css/app.css").CreateReadStream());
+        var composed = reader.ReadToEnd();
+        Assert.DoesNotContain("@import", composed, StringComparison.Ordinal);
+        Assert.Contains("url(\"../assets/fonts/a.woff2\")", composed, StringComparison.Ordinal);
+        Assert.Contains("url(\"data:image/svg+xml,%3Csvg/%3E\")", composed, StringComparison.Ordinal);
+        Assert.Contains("body { color: red; }", composed, StringComparison.Ordinal);
     }
 
     [GeneratedRegex(@"(?:src|href)=""(?<path>(?:js|css|assets)/[^""]+)""")]

@@ -1,29 +1,33 @@
-/* ---------- Tables ---------- */
-.table-wrap { overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); max-height: 400px; }
-.table-wrap.fill { flex: 1 1 auto; min-height: 220px; max-height: none; }
-table.register { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 16px; }
-table.register th {
-  position: sticky; top: 0; z-index: 2; background: var(--th-bg); color: var(--heading); font-size: 14px; font-weight: 700;
-  letter-spacing: .3px; padding: 10px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line-soft); white-space: nowrap; text-align: center;
+/* ---------- Tables (shadcn ui-sdk-nova data table) ---------- */
+.table-wrap {
+  overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-xs); max-height: 400px; contain: layout style;
 }
-table.register td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); border-right: 1px solid var(--line-soft); text-align: center; white-space: nowrap; }
+.table-wrap.fill { flex: 1 1 auto; min-height: 220px; max-height: none; }
+table.register { border-collapse: separate; border-spacing: 0; width: 100%; font-family: var(--font-data); font-size: 15.5px; }
+table.register th {
+  position: sticky; top: 0; z-index: 2; background: var(--th-bg); color: var(--muted); font-family: var(--font-ui);
+  font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 9px 10px;
+  border-bottom: 1px solid var(--line); border-right: 1px solid var(--line-soft); white-space: nowrap; text-align: center;
+}
+table.register td { padding: 7px 10px; border-bottom: 1px solid var(--line-soft); border-right: 1px solid var(--line-soft); text-align: center; white-space: nowrap; }
 table.register td.wrap { white-space: normal; min-width: 150px; max-width: 300px; }
 table.register tbody tr { cursor: pointer; }
 table.register tbody tr[data-entry-id] { cursor: default; }
 table.register tbody tr:hover td { background: var(--hover); }
 table.register tbody tr.selected td { background: var(--selected); }
 #invoiceTable .pick { width: 48px; padding-inline: 12px; }
-#invoiceTable input[type=checkbox] { display: block; margin: 0 auto; width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; }
+#invoiceTable input[type=checkbox] { display: block; margin: 0 auto; width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer; }
 #invoiceTable tr.bill-row-selected td { background: var(--accent-soft); }
 /* Cells edit in place like a spreadsheet; INW. NO. opens the whole entry. */
 table.register td.editable { cursor: cell; }
-table.register td.editable:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+table.register td.editable:hover { box-shadow: inset 0 0 0 1px var(--ring); }
 table.register tbody tr[data-entry-id] td.inward { cursor: pointer; }
 table.register tbody tr[data-entry-id] td.inward:hover { text-decoration: underline; }
 #recentTable th:first-child, #registerTable th:first-child, #partyTable th:first-child { cursor: help; }
-table.register td.cell-editing { padding: 2px 4px; box-shadow: inset 0 0 0 2px var(--accent); }
+table.register td.cell-editing { padding: 2px 4px; box-shadow: inset 0 0 0 2px var(--primary); }
 table.register td.cell-editing .cell-input {
-  height: 34px; padding: 0 8px; font-size: 16px; border-radius: 4px; text-align: inherit; box-shadow: none;
+  height: 32px; padding: 0 8px; font-size: 15.5px; border-radius: 6px; text-align: inherit; box-shadow: none;
 }
 table.register td.cell-editing .cell-input:is([data-dropdown], [data-suggestions]) { padding-right: 28px; --select-arrow-gap: 6px; }
 table.register td.cell-saving { opacity: .6; }
@@ -34,7 +38,7 @@ table.register caption { caption-side: bottom; padding: 24px; color: var(--muted
 /* Empty-table note: as wide as the visible box (not the table), so its text stays centred when the table scrolls sideways. */
 .table-empty {
   position: sticky; left: 0; display: flex; align-items: center; justify-content: center; min-height: 120px;
-  padding: 28px 24px; text-align: center; color: var(--muted); font-size: 17.5px; line-height: 1.5;
+  padding: 28px 24px; text-align: center; color: var(--muted); font-family: var(--font-ui); font-size: 15.5px; line-height: 1.5;
 }
 .table-wrap.fill .table-empty { min-height: 200px; }
 table.register td.left { text-align: left; }
@@ -74,12 +78,12 @@ table.register td.warning-cell .warning-text {
 }
 table.register td.warning-cell.expanded .warning-text { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
 table.register td.num, table.register td.money { text-align: right; font-variant-numeric: tabular-nums; }
-table.register a.bill-link { color: var(--accent); font-weight: 600; text-decoration: underline; }
-table.register a.bill-link:hover { background: var(--accent-soft); }
-table.register td.inward { color: var(--inward); font-weight: 700; }
-table.register td.big { font-size: 17px; }
+table.register a.bill-link { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+table.register a.bill-link:hover { background: var(--accent-soft); border-radius: 3px; }
+table.register td.inward { color: var(--inward); font-weight: 700; font-variant-numeric: tabular-nums; }
+table.register td.big { font-size: 16.5px; font-variant-numeric: tabular-nums; }
 table.register td.rep-yes { color: var(--err); font-weight: 700; }
-table.register td.rep-no { color: var(--accent); font-weight: 700; }
+table.register td.rep-no { color: var(--text); font-weight: 500; }
 table.register td.bad { color: var(--err); font-weight: 700; }
 table.register td.good { color: var(--ok); font-weight: 700; }
 table.register td.changed { color: var(--changed); font-weight: 700; }
@@ -95,7 +99,7 @@ table.register tr.has-warning td:first-child { box-shadow: inset 4px 0 0 var(--e
 table.register tr.inactive td { color: var(--inactive); }
 table.register tr.group td {
   background: var(--group-bg); color: var(--group-text); text-align: left; cursor: pointer;
-  padding: 0; border-bottom: 1px solid rgb(255 255 255 / .14); border-right: 0;
+  padding: 0; border-bottom: 1px solid oklch(1 0 0 / 0.12); border-right: 0;
 }
 table.register tbody tr.group:not(:first-child) td { border-top: 3px solid var(--bg); }
 table.register tr.subgroup td {
@@ -109,57 +113,58 @@ button.group-bar {
   position: sticky; left: 0; width: fit-content;
   display: flex; align-items: center; gap: 14px; white-space: nowrap;
   height: auto; padding: 6px 14px; background: transparent; color: inherit;
-  border: 0; border-radius: 0; font: inherit; text-align: left;
+  border: 0; border-radius: 0; font-family: var(--font-ui); text-align: left; box-shadow: none;
 }
 button.group-bar:hover { background: transparent; }
-button.group-bar:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-.group-chevron { width: 8px; height: 8px; border-right: 2px solid; border-bottom: 2px solid; transform: rotate(-45deg); flex: 0 0 auto; }
+button.group-bar:active { transform: none; }
+button.group-bar:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; box-shadow: none; }
+.group-chevron { width: 7px; height: 7px; border-right: 2px solid; border-bottom: 2px solid; transform: rotate(-45deg); flex: 0 0 auto; transition: transform .15s; }
 .group-bar[aria-expanded="true"] .group-chevron { transform: rotate(45deg); }
-tr.group .group-bar { box-shadow: inset 4px 0 0 var(--group-accent); }
-tr.subgroup .group-bar { padding: 5px 14px; box-shadow: inset 4px 0 0 var(--accent); }
+tr.group .group-bar { box-shadow: inset 3px 0 0 var(--group-accent); }
+tr.subgroup .group-bar { padding: 5px 14px; box-shadow: inset 3px 0 0 var(--accent); }
 
 .group-identity {
   display: inline-flex; align-items: center; gap: 9px; min-width: 300px; flex: 0 0 auto;
 }
 tr.subgroup .group-identity { padding-left: 16px; }
 .group-kicker {
-  font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
-  padding: 2px 6px; border-radius: 4px; line-height: 1.2;
+  font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+  padding: 2px 6px; border-radius: 5px; line-height: 1.2;
 }
-tr.group .group-kicker { background: rgb(255 255 255 / .12); color: var(--group-muted); }
+tr.group .group-kicker { background: oklch(1 0 0 / 0.12); color: var(--group-muted); }
 tr.subgroup .group-kicker { background: var(--subgroup-card-bg); border: 1px solid var(--subgroup-card-border); color: var(--muted); }
-.group-name { font-weight: 700; line-height: 1.25; }
-tr.group .group-name { font-size: 17.5px; color: var(--group-text); }
-tr.subgroup .group-name { font-size: 16px; color: var(--heading); }
+.group-name { font-weight: 600; line-height: 1.25; }
+tr.group .group-name { font-size: 16px; color: var(--group-text); }
+tr.subgroup .group-name { font-size: 15px; color: var(--heading); }
 .group-name-empty { font-style: italic; opacity: .78; }
 .group-count {
-  font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+  font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
   padding: 1px 8px; border-radius: 999px; line-height: 1.45; margin-left: auto;
 }
 tr.group .group-count { background: var(--group-card-bg); border: 1px solid var(--group-card-border); color: var(--group-muted); }
 tr.subgroup .group-count { background: var(--subgroup-card-bg); border: 1px solid var(--subgroup-card-border); color: var(--muted); }
 
 .group-stats {
-  display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto;
+  display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto;
 }
 .group-stat {
   display: inline-flex; align-items: baseline; gap: 6px;
-  padding: 3px 10px; border-radius: var(--radius-sm); line-height: 1.25;
+  padding: 3px 10px; border-radius: 7px; line-height: 1.25;
 }
 tr.group .group-stat { background: var(--group-card-bg); border: 1px solid var(--group-card-border); }
 tr.subgroup .group-stat { background: var(--subgroup-card-bg); border: 1px solid var(--subgroup-card-border); }
 
 .group-stat-label {
-  font-size: 12px; font-weight: 700; letter-spacing: .35px; text-transform: uppercase;
+  font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
 }
 tr.group .group-stat-label { color: var(--group-muted); }
 tr.subgroup .group-stat-label { color: var(--muted); }
 
 .group-stat-value {
-  font-weight: 700; font-variant-numeric: tabular-nums;
+  font-weight: 600; font-variant-numeric: tabular-nums;
 }
-tr.group .group-stat-value { font-size: 16.5px; color: var(--group-text); }
-tr.subgroup .group-stat-value { font-size: 15.5px; color: var(--heading); }
+tr.group .group-stat-value { font-size: 15.5px; color: var(--group-text); }
+tr.subgroup .group-stat-value { font-size: 14.5px; color: var(--heading); }
 
 /* Balance status highlights inside Party (dark banner) and Finish (soft band) summary bars */
 tr.group .group-stat.is-balance { background: rgb(245 166 35 / .22); border-color: rgb(250 195 90 / .55); }
@@ -186,9 +191,9 @@ tr.subgroup .group-stat.is-clear { background: var(--ok-soft); border-color: var
 tr.subgroup .group-stat.is-clear .group-stat-label,
 tr.subgroup .group-stat.is-clear .group-stat-value { color: var(--ok); }
 
-table.mini { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 15.5px; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
-table.mini th { background: var(--th-bg); color: var(--heading); font-size: 14px; font-weight: 700; letter-spacing: .3px; text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
-table.mini td { padding: 6px 10px; border-bottom: 1px solid var(--line-soft); height: 46px; }
+table.mini { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14.5px; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+table.mini th { background: var(--th-bg); color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+table.mini td { padding: 6px 10px; border-bottom: 1px solid var(--line-soft); height: 44px; }
 table.mini tr:last-child td { border-bottom: 0; }
 table.mini td.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.mini th.num { text-align: right; }
@@ -196,9 +201,10 @@ table.mini td.cell-actions { white-space: nowrap; text-align: right; }
 table.mini td.cell-actions button + button { margin-left: 4px; }
 table.mini td input, table.mini td [data-dropdown] { width: 100%; }
 table.mini td.num input { text-align: right; }
-table.mini td input, table.mini td [data-dropdown] { height: 36px; font-size: 15.5px; }
+table.mini td input, table.mini td [data-dropdown] { height: 34px; font-size: 14.5px; }
 table.mini tr.editing td { background: var(--selected); }
-table.mini caption { caption-side: bottom; text-align: center; padding: 20px 12px; font-size: 15.5px; color: var(--muted); }
+table.mini caption { caption-side: bottom; text-align: center; padding: 20px 12px; font-size: 14.5px; color: var(--muted); }
 .preview-table td { min-width: 66px; height: 34px; }
-.preview-table tr.k-priced td { background: var(--priced-bg); font-weight: 700; }
+.preview-table tr.k-priced td { background: var(--priced-bg); font-weight: 600; }
 .preview-table tr.k-blank td { height: 12px; background: var(--blank-bg); }
+

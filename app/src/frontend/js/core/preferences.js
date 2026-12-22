@@ -51,12 +51,15 @@ function applyTheme(theme) {
   const changed = appliedTheme !== null && appliedTheme !== value;
   appliedTheme = value;
   document.documentElement.dataset.theme = value;
+  document.documentElement.classList.toggle("dark", dark);
   try { localStorage.setItem("mph-theme", value); } catch { /* private mode */ }
   document.querySelectorAll("#themeSwitch [data-theme]").forEach((btn) => {
     const active = btn.dataset.theme === value;
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-pressed", active ? "true" : "false");
   });
+  const quickToggle = $("quickThemeToggle");
+  if (quickToggle) quickToggle.setAttribute("aria-pressed", dark ? "true" : "false");
   const select = $("display-theme");
   if (select && select.value !== value) select.value = value;
   if (changed) document.dispatchEvent(new CustomEvent("mph-theme"));
@@ -77,6 +80,8 @@ async function setThemeChoice(next) {
 }
 document.querySelectorAll("#themeSwitch [data-theme]").forEach((btn) =>
   btn.addEventListener("click", () => setThemeChoice(btn.dataset.theme)));
+$("quickThemeToggle")?.addEventListener("click", () =>
+  setThemeChoice(appliedTheme === "dark" ? "light" : "dark"));
 
 // UI features can be hidden or unhidden in Settings.
 function toggleViewFeature(view, show) {

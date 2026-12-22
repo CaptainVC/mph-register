@@ -69,11 +69,10 @@ body[data-screen="aawak"][data-aawak-sub="totals"] { grid-template-columns: minm
 .report-cross-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 14px; }
 .report-cross-head h2 { flex: 1 1 auto; margin: 0; font-size: 19px; }
 .report-cross-head input[type=search] { width: 250px; height: 36px; font-size: 14px; }
-.report-mode { display: inline-flex; flex: none; border: 1px solid var(--input-border); border-radius: 8px; overflow: hidden; background: var(--panel); }
-.report-mode button { height: 36px; padding: 0 14px; border: 0; border-radius: 0; background: var(--panel); color: var(--text); font-size: 14px; font-weight: 600; }
-.report-mode button + button { border-left: 1px solid var(--line); }
+.report-mode { display: inline-flex; flex: none; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); }
+.report-mode button { height: 30px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 500; box-shadow: none; }
 .report-mode button:hover { background: var(--hover); color: var(--heading); }
-.report-mode button[aria-pressed="true"], .report-mode button[aria-pressed="true"]:hover { background: var(--accent); color: var(--on-accent); }
+.report-mode button[aria-pressed="true"], .report-mode button[aria-pressed="true"]:hover { background: var(--panel); color: var(--heading); font-weight: 600; border-color: var(--line); box-shadow: var(--shadow-xs); }
 .report-heat-legend { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
 .report-heat-legend i { width: 90px; height: 10px; border-radius: 5px; border: 1px solid var(--line); background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 10%, transparent), color-mix(in srgb, var(--accent) 60%, transparent)); }
 .report-matrix-wrap { position: relative; overflow: auto; max-height: 72vh; }

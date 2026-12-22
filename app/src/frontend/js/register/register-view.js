@@ -115,7 +115,14 @@ async function renderRegister() {
   const shown = registerRowFilter(searched);
   registerShown = shown;
   const listChanged = registerDrawn?.loaded !== loaded;
-  table.replaceChildren(headerRow(), el("tbody", {}, shown.map(registerRowOf)));
+  const tbody = document.createElement("tbody");
+  for (let i = 0; i < shown.length; i++) tbody.appendChild(registerRowOf(shown[i]));
+  if (table.tHead) {
+    if (table.tBodies[0]) table.tBodies[0].replaceWith(tbody);
+    else table.appendChild(tbody);
+  } else {
+    table.replaceChildren(headerRow(), tbody);
+  }
   if (listChanged) pruneEntryRows();
   registerDrawn = { loaded, key: drawKey };
   setTableEmpty(table, shown.length ? "" : entries.length ? "No entries match the search and filters."

@@ -1,7 +1,8 @@
 /* MPH Register screens. One layout system: app shell (header / scrolling content / footer), cards, field grids,
    tables that fill the space they are given, and slide-in panels (<dialog class="drawer">) for every edit window. */
 
-/* The parts, in cascade order: a later file wins over an earlier one for rules of the same weight. */
+/* The parts, in cascade order: shadcn ui-sdk-nova layers first, then tokens, shell, components, views and laptop overrides. */
+@import url("base/ui-sdk-nova.css");
 @import url("base/fonts.css");
 @import url("base/theme.css");
 @import url("layout/shell.css");
