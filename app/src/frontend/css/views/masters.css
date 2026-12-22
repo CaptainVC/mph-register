@@ -26,6 +26,10 @@
 }
 /* A field brought into view (Tab, a click, a settings link) stops above the sticky save bar instead of under it. */
 #settingsScroll { scroll-padding-bottom: 96px; }
+.font-picker { display: grid; gap: 6px; }
+.font-order { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.font-order li { display: flex; align-items: center; gap: 4px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; }
+.font-order button { min-width: 30px; padding: 2px 6px; }
 
 /* Settings → Data & backup */
 .data-section { border-top: 1px solid var(--line-soft); padding-top: 14px; margin-top: 14px; display: grid; gap: 8px; }

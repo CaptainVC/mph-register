@@ -378,6 +378,8 @@
     [/^The printed bill has (\d+)\. Up to (\d+) fit on Letter, (\d+) on A4 \(smallest font ([\d.]+) pt\); more rows are drawn shorter\.$/,
       (_, t, l, a, pt) => `Print बिल में ${t} Rows हैं। Letter पर ज़्यादा से ज़्यादा ${l}, A4 पर ${a} Rows आती हैं (सबसे छोटा Font ${pt} pt); ज़्यादा Rows को छोटा किया जाता है।`],
     [/^If (.+) is missing, use$/, (_, font) => `यदि ${font} न मिले, तो उपयोग करें`],
+    [/^Move (.+) up$/, (_, font) => `${font} ऊपर ले जाएँ`],
+    [/^Move (.+) down$/, (_, font) => `${font} नीचे ले जाएँ`],
     [/^Read: (.+) · Last saved by the app: (.+)$/, (_, r, s) => `पढ़ा गया: ${r} · ऐप ने आख़िरी बार Save किया: ${s}`],
 
     // Status bar & fatal/API errors

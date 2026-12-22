@@ -127,7 +127,7 @@ window.addEventListener("scroll", (event) => {
 // With `multiple`, the option whose value is "" means "everything" (nothing ticked); every other option is ticked or
 // unticked on click and the list stays open. `control.value` is then the ticked values joined by commas ("" for all),
 // `control.values` the same as an array, and `summary(values)` words the closed control when several are ticked.
-function setupDropdown(control, options = [], value, { enterOpens = true, multiple = false, summary } = {}) {
+function setupDropdown(control, options = [], value, { enterOpens = true, multiple = false, summary, selectionOrder = false, emptyLabel = "" } = {}) {
   control.dataset.dropdown = "";
   if (!control.id) control.id = `dropdown-${dropdownId + 1}`;
   const state = { options, value: "" };
@@ -155,11 +155,12 @@ function setupDropdown(control, options = [], value, { enterOpens = true, multip
     get: () => state.value,
     set: (next) => {
       if (multiple) {
-        const wanted = new Set(Array.isArray(next) ? next : String(next).split(","));
-        const chosen = state.options.filter(([v]) => v !== "" && wanted.has(v)).map(([v]) => v);
+        const wanted = Array.isArray(next) ? next : String(next).split(",");
+        const valid = state.options.filter(([v]) => v !== "").map(([v]) => v);
+        const chosen = selectionOrder ? [...new Set(wanted)].filter((v) => valid.includes(v)) : valid.filter((v) => wanted.includes(v));
         state.value = chosen.join(",");
         const words = chosen.length === 1 ? state.options.find(([v]) => v === chosen[0])[1] : summary?.(chosen) ?? `${chosen.length} selected`;
-        label.textContent = chosen.length ? words : (state.options.find(([v]) => v === "")?.[1] ?? "");
+        label.textContent = chosen.length ? words : (state.options.find(([v]) => v === "")?.[1] ?? emptyLabel);
         return;
       }
       const option = state.options.find(([v]) => v === String(next));

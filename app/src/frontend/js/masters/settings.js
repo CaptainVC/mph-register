@@ -63,11 +63,7 @@ async function renderFirmForm(fy) {
   const indian = el("input", { type: "checkbox", id: "print-indian" });
   indian.checked = settings.print.indianDigitGrouping !== false;
   const smallest = input("print-smallest", settings.print.smallestFontPt, { type: "number", min: "5", max: "12", step: "0.25" });
-  const fonts = Object.entries(settings.print.fontFallbacks || {}).map(([font, list]) => {
-    const node = el("input", { type: "text", id: `print-font-${font.replace(/\s+/g, "-").toLowerCase()}`, "data-font": font, class: "font-list" });
-    node.value = list;
-    return field(`If ${font} is missing, use`, node, "", "span-2");
-  });
+  const fonts = Object.entries(settings.print.fontFallbacks || {}).map(([font, list]) => fontFallbackField(font, list));
 
   const texts = TEXT_GROUPS.map(([title, fields]) => ({ title, ...textInputs(settings.printedTexts, fields, "text") }));
   const terms = el("textarea", { id: "text-terms", rows: "4" });
@@ -101,7 +97,7 @@ async function renderFirmForm(fy) {
     settingsCard("set-rules", "Bill rules", [fieldsGrid(rules.nodes)]),
     settingsCard("set-numbers", "Bill numbers", [fieldsGrid([field("Financial year", fyInput), field("Next bill number in this year", next)])], "Kept in the data file"),
     settingsCard("set-print", "Printing", [
-      fieldsGrid([field("Paper", paper), field("Smallest font on bill lines (pt)", smallest, "Long lot / D.N. lists shrink to this, then wrap onto a second row."), ...fonts]),
+      fieldsGrid([field("Paper", paper), field("Smallest font on bill lines (pt)", smallest, "Long lot / D.N. lists shrink to this, then wrap onto a second row."), ...fonts.map((font) => font.wrapper)]),
       el("div", { class: "checks" }, [checkbox(indian, "Amounts in lakhs style (₹1,37,757.00)")]),
     ]),
     settingsCard("set-texts", "Texts printed on the bill", [
@@ -124,7 +120,13 @@ async function renderFirmForm(fy) {
     const read = (inputs, fields) => Object.fromEntries(fields.map(([key, , type]) => [key, type === "number" ? Number(inputs[key].value) : inputs[key].value]));
     const printedTexts = { ...settings.printedTexts, terms: terms.value.split("\n").map((t) => t.trimEnd()).filter((t) => t.length) };
     for (const g of texts) Object.assign(printedTexts, read(g.inputs, TEXT_GROUPS.find(([t]) => t === g.title)[1]));
-    const fontFallbacks = Object.fromEntries([...form.querySelectorAll(".font-list")].map((i) => [i.dataset.font, i.value]));
+    const emptyFont = fonts.find(({ node }) => !node.values.length);
+    if (emptyFont) {
+      formMessage(form, ["Choose at least one font for each fallback list."]);
+      emptyFont.node.focus();
+      return;
+    }
+    const fontFallbacks = Object.fromEntries(fonts.map(({ font, value }) => [font, value()]));
     const payload = {
       firm: { ...settings.firm, ...read(firm.inputs, FIRM_FIELDS) },
       billRules: { ...settings.billRules, ...read(rules.inputs, RULE_FIELDS) },
