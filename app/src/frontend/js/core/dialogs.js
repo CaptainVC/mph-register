@@ -204,7 +204,7 @@ function masterSuggestions(getItems, text, current) {
   return scored.map(({ item }) => ({ value: item.name, label: item.name, tag: item.active ? "" : "inactive", item }));
 }
 
-function createCombo(container, getItems, { onPick } = {}) {
+function createCombo(container, getItems, { onPick, showAllOnClick = false } = {}) {
   const input = container.querySelector("input");
   function canonical() {
     const exact = getItems().find((item) => item.name.toLowerCase() === input.value.trim().toLowerCase());
@@ -213,6 +213,7 @@ function createCombo(container, getItems, { onPick } = {}) {
   }
 
   const { close } = attachSuggestions(input, (text) => masterSuggestions(getItems, text), {
+    showAllOnClick,
     acceptOnTab: () => !canonical(),
     onPick: ({ item }, source) => {
       input.classList.remove("invalid");
