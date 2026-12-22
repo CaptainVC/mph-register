@@ -203,6 +203,11 @@ const billMixedReport = {
       await page.locator(check).click();
       await requestStarted;
       assert.equal(await page.locator(cancel).isDisabled(), true, `${tab}: cannot cancel an active check`);
+      assert.equal(await page.locator(file).isDisabled(), true, `${tab}: cannot replace a workbook during a check`);
+      if (tab === "aawak") {
+        assert.equal(await page.locator("#aawakImportMonth").isDisabled(), true);
+        assert.equal(await page.locator("#aawakImportGroups").isDisabled(), true);
+      }
       release();
       await page.waitForFunction((selector) => !document.querySelector(selector).disabled, cancel);
       assert.equal(await page.locator(run).isDisabled(), false, `${tab}: successful check enables import`);
@@ -233,6 +238,77 @@ const billMixedReport = {
       await page.locator(cancel).click();
       assert.equal(await page.locator(result).textContent(), "", `${tab}: cancel clears an import result`);
     }
+
+    // Request failures remain visible, and a failed commit never claims that nothing was saved.
+    for (const [tab, file, check, run, result, endpoint, payload] of [
+      ["inward", "#importFile", "#previewImport", "#runImport", "#importResult", "**/api/import", { ...inwardMixedReport, removedEntries: 0 }],
+      ["bills", "#billImportFile", "#billImportCheck", "#billImportRun", "#billImportResult", "**/api/billing/import", { ...billMixedReport, errors: [] }],
+      ["aawak", "#aawakImportFile", "#aawakImportCheck", "#aawakImportRun", "#aawakImportResult", "**/api/import/aawak", aawakReport],
+    ]) {
+      await page.unroute(endpoint);
+      let fail = true;
+      await page.route(endpoint, (route) => fail
+        ? route.fulfill({ status: 400, json: { errors: ["First problem", "Second problem"] } })
+        : route.fulfill({ json: payload }));
+      await page.locator(`.subtabs[data-group="import"] [data-sub="${tab}"]`).click();
+      await page.locator(file).setInputFiles({ name: "test.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("wb") });
+      await page.locator(check).click();
+      await page.locator(`${result} [role=alert]`).waitFor();
+      assert.match(await page.locator(result).textContent(), /First problem/);
+      assert.match(await page.locator(result).textContent(), /Second problem/);
+      assert.equal(await page.locator(run).isDisabled(), true);
+      await page.evaluate(() => window.applyLanguage("hi"));
+      await page.waitForFunction((selector) => document.querySelector(`${selector} h2`).textContent === "File Check नहीं हो सकी", result);
+      await page.evaluate(() => window.applyLanguage("en"));
+
+      fail = false;
+      await page.locator(check).click();
+      await page.waitForFunction((selector) => !document.querySelector(selector).disabled, run);
+      fail = true;
+      await page.locator(run).click();
+      await page.locator(`${result} [role=alert]`).waitFor();
+      assert.equal(await page.locator(`${result} h2`).textContent(), "Import could not be confirmed");
+      assert.match(await page.locator(result).textContent(), /may have been saved/);
+      assert.equal(await page.locator(run).isDisabled(), true);
+    }
+
+    // A changed Aawak month or group option invalidates the check; group-only work is not called up to date.
+    await page.unroute("**/api/import/aawak");
+    const groupsOnly = { ...aawakReport, upToDate: true, warnings: [{ row: 1, message: "DATE is not in the Aawak month" }], groups: [{ party: "TEST", group: "A", currentGroup: "" }] };
+    await page.route("**/api/import/aawak", (route) => route.fulfill({ json: groupsOnly }));
+    await page.locator("#aawakImportCheck").click();
+    assert.equal(await page.locator("#aawakImportRun").isDisabled(), true);
+    await page.locator("#aawakImportGroups").check();
+    assert.equal(await page.locator("#aawakImportResult").textContent(), "");
+    await page.locator("#aawakImportCheck").click();
+    await page.waitForFunction(() => !document.querySelector("#aawakImportRun").disabled);
+    assert.match(await page.locator("#aawakImportResult h2").textContent(), /party groups are ready to save/);
+    assert.match(await page.locator("#aawakImportResult").textContent(), /will be given on import/);
+    assert.equal(await page.locator("#aawakImportResult .ir-banner").evaluate((el) => el.classList.contains("ir-warn")), true);
+    await page.locator("#aawakImportMonth").fill("2026-11");
+    await page.locator("#aawakImportCheck").focus();
+    assert.equal(await page.locator("#aawakImportRun").isDisabled(), true);
+    assert.equal(await page.locator("#aawakImportResult").textContent(), "");
+
+    await page.unroute("**/api/billing/import");
+    await page.route("**/api/billing/import", (route) => route.fulfill({ json: { ...billMixedReport, invoices: 0, bills: [], errors: [], warnings: [], alreadyInApp: 0 } }));
+    await page.locator('.subtabs[data-group="import"] [data-sub="bills"]').click();
+    await page.locator("#billImportCheck").click();
+    await page.waitForFunction(() => document.querySelector("#billImportResult h2")?.textContent === "Nothing new to import");
+    assert.equal(await page.locator("#billImportRun").isDisabled(), true);
+
+    // A refresh failure after a confirmed save must not replace the successful report.
+    await page.unroute("**/api/import");
+    await page.route("**/api/import", (route) => route.fulfill({ json: { ...inwardMixedReport, removedEntries: 0, imported: route.request().postData().includes("true") } }));
+    await page.locator('.subtabs[data-group="import"] [data-sub="inward"]').click();
+    await page.locator("#previewImport").click();
+    await page.waitForFunction(() => !document.querySelector("#runImport").disabled);
+    await page.route("**/api/masters", (route) => route.fulfill({ status: 500, json: { errors: ["Refresh failed"] } }));
+    await page.locator("#runImport").click();
+    await page.locator("#importResult [role=alert]").waitFor();
+    assert.equal(await page.locator("#importResult h2").textContent(), "Updated ✓");
+    assert.match(await page.locator("#importResult [role=alert]").textContent(), /Saved, but the screen could not refresh: Refresh failed/);
+    assert.equal(await page.locator("#runImport").isDisabled(), true);
 
     assert.deepEqual(errors, []);
     console.log("PASS ui-import-report: grouped issues, attention/auto split, search, bill filters, and Hinglish verified");
