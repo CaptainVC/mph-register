@@ -74,8 +74,46 @@ async function seed() {
     await page.locator(".bill-no-problem").filter({ hasText: "already used" }).waitFor();
     assert.equal(await input.getAttribute("aria-invalid"), "true");
     await page.locator("#saveBills").click();
+    await page.locator("#billMessage").filter({ hasText: "already used" }).waitFor();
     assert.match(await page.locator("#billMessage").textContent(), /already used/);
     assert.equal((await call("/api/invoices?party=" + encodeURIComponent(SECOND))).length, 0);
+
+    const billDate = page.locator("#draftBillDate0");
+    const from = page.locator("#draftPeriodFrom0");
+    const to = page.locator("#draftPeriodTo0");
+    const iso = (locator) => locator.evaluate((element) => element.value);
+    assert.deepEqual(await Promise.all([billDate, from, to].map(iso)), ["2026-11-30", "2026-11-01", "2026-11-30"]);
+
+    await from.fill("");
+    await page.locator("#saveBills").click();
+    assert.equal(await from.evaluate((element) => element.validity.valueMissing), true);
+    assert.equal((await call("/api/invoices?party=" + encodeURIComponent(SECOND))).length, 0);
+    await from.fill("10/12/2026");
+    await to.fill("01/12/2026");
+    await page.locator("#saveBills").click();
+    assert.match(await page.locator("#billMessage").textContent(), /before the 'from' date/);
+    await from.fill("15/10/2026");
+    await to.fill("10/12/2026");
+
+    // A calculation started before a date edit must not put its older dates back.
+    let releaseCalculation;
+    let calculationStarted;
+    const started = new Promise((resolve) => { calculationStarted = resolve; });
+    const release = new Promise((resolve) => { releaseCalculation = resolve; });
+    await page.route("**/api/billing/compute", async (route) => {
+      const response = await route.fetch();
+      calculationStarted();
+      await release;
+      await route.fulfill({ response });
+    }, { times: 1 });
+    await discount.fill("12");
+    await started;
+    await billDate.fill("04/04/2027");
+    releaseCalculation();
+    await page.waitForFunction(() => document.querySelector("#draftArea .bill-totals").textContent.includes("12%"));
+    assert.equal(await iso(billDate), "2027-04-04");
+    await page.waitForFunction(() => billsState.numbers[0]?.fy === "27-28" && document.querySelector("#billNo0").getAttribute("aria-invalid") === "false");
+    assert.equal(await input.inputValue(), String(taken), "the same serial is available in the new financial year");
 
     // A free number is accepted and used for the saved bill.
     const chosen = taken + 25;
@@ -85,11 +123,14 @@ async function seed() {
     await page.locator("#printSaved").waitFor();
     const [saved] = await call("/api/invoices?party=" + encodeURIComponent(SECOND));
     assert.equal(serialOf(saved.invoiceNo), chosen);
+    assert.equal(saved.fy, "27-28", "the edited bill date determines the saved financial year");
     const savedBill = await call(`/api/invoices/${saved.id}`);
-    assert.equal(savedBill.discountPct, 10, "the edited discount percentage is saved on the bill");
-    assert.equal(savedBill.discount, 100, "the saved discount amount uses the edited percentage");
+    assert.equal(savedBill.discountPct, 12, "the edited discount percentage is saved on the bill");
+    assert.equal(savedBill.discount, 120, "the saved discount amount uses the edited percentage");
+    assert.deepEqual([savedBill.billDate, savedBill.periodFrom, savedBill.periodTo], ["2027-04-04", "2026-10-15", "2026-12-10"]);
+    assert.equal(savedBill.lines.flatMap((line) => line.entryIds || []).length, 1, "editing printed dates keeps the selected entry");
     assert.deepEqual(errors, []);
-    console.log("PASS: Make bills lets the user edit the discount and bill no., recalculates totals, and refuses a number that clashes with a saved bill.");
+    console.log("PASS: draft dates, financial-year numbering, discount recalculation, validation, and saved entries.");
   } finally {
     await browser.close();
   }

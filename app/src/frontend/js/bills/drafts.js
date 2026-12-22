@@ -298,9 +298,18 @@ function renderDrafts() {
       if (ticket !== numberRevision || billsState.drafts !== drafts) return;
       billsState.numbers = numbers;
       numbers.forEach((number, i) => numberFields[i]?.show(number));
+      return true;
     } catch (error) {
       if (ticket === numberRevision && billsState.drafts === drafts) setBillMessage(error.message, "err");
+      return false;
     }
+  }
+  billsState.refreshNumbers = refreshNumbers;
+
+  function scheduleNumbers() {
+    ++numberRevision;
+    clearTimeout(numberTimer);
+    numberTimer = setTimeout(refreshNumbers, 250);
   }
 
   function billNumberField(doc, i) {
@@ -312,8 +321,7 @@ function renderDrafts() {
     input.addEventListener("input", () => {
       const text = input.value.trim();
       doc.billSerial = text === "" ? null : Number.isInteger(Number(text)) ? Number(text) : 0;
-      clearTimeout(numberTimer);
-      numberTimer = setTimeout(refreshNumbers, 250);
+      scheduleNumbers();
     });
     input.addEventListener("change", refreshNumbers);
     const node = el("div", { class: "bill-no-row" }, [
@@ -348,6 +356,29 @@ function renderDrafts() {
     return el("div", { class: "bill-discount-row" }, [
       el("label", { for: input.id, text: "Discount %" }), input,
       el("span", { class: "muted bill-discount-hint", text: "Defaults to the party's discount. Applies to this bill only." }),
+    ]);
+  }
+
+  function billDateFields(doc, i) {
+    const controls = [
+      ["Bill date", "billDate", `draftBillDate${i}`],
+      ["Period from", "periodFrom", `draftPeriodFrom${i}`],
+      ["Period to", "periodTo", `draftPeriodTo${i}`],
+    ].map(([label, key, id]) => {
+      const input = el("input", { type: "date", id, required: true, class: "draft-date-input" });
+      input.value = doc[key];
+      const update = () => {
+        doc[key] = input.value;
+        if (key === "billDate") scheduleNumbers();
+      };
+      input.addEventListener("input", update);
+      input.addEventListener("change", update);
+      input.addEventListener("blur", update);
+      return field(label, input);
+    });
+    return el("div", { class: "draft-dates" }, [
+      fieldsGrid(controls, 3),
+      el("p", { class: "muted draft-dates-hint", text: "These dates print on this bill. Changing the period does not change the selected entries." }),
     ]);
   }
 
@@ -398,7 +429,7 @@ function renderDrafts() {
       try {
         const { lines, ...fresh } = await computeBill(doc);
         if (!current()) return;
-        Object.assign(doc, fresh);
+        Object.assign(doc, { ...fresh, billDate: doc.billDate, periodFrom: doc.periodFrom, periodTo: doc.periodTo });
         // Keep live inputs and move menus in place while a cell edit is being recalculated.
         const redrawMoves = lines.some((line, index) => line.autoSum !== doc.lines[index].autoSum);
         lines.forEach(({ qty, rows, amount, autoSum }, index) => Object.assign(doc.lines[index], { qty, rows, amount, autoSum }));
@@ -419,8 +450,9 @@ function renderDrafts() {
     setTitle();
     const numberField = billNumberField(doc, i);
     const discountField = billDiscountField(doc, i, () => calculations.set(doc, recompute(false)));
+    const dateFields = billDateFields(doc, i);
     numberFields.push(numberField);
-    area.append(el("section", { class: "card draft" }, [title, numberField.node, discountField, grid.node]));
+    area.append(el("section", { class: "card draft" }, [title, numberField.node, discountField, dateFields, grid.node]));
   });
   area.scrollTop = scrollTop;
   showBillStage(drafts.length ? "preview" : "entries");
@@ -430,15 +462,14 @@ function renderDrafts() {
 
 $("saveBills").addEventListener("click", async () => {
   if ($("draftArea").inert) return;
-  const invalidDiscount = $("draftArea").querySelector(".bill-discount-input:invalid");
-  if (invalidDiscount) {
-    invalidDiscount.reportValidity();
+  const invalid = $("draftArea").querySelector(".bill-discount-input:invalid, .draft-date-input:invalid");
+  if (invalid) {
+    invalid.reportValidity();
     return;
   }
   const party = billsState.candidates.billParty;
-  const clash = billsState.numbers.find((number) => number.problem);
-  if (clash) {
-    setBillMessage(clash.problem, "err");
+  if (billsState.drafts.some((doc) => doc.periodTo < doc.periodFrom)) {
+    setBillMessage("Bill period 'to' date is before the 'from' date.", "err");
     return;
   }
   const navigation = [...document.querySelectorAll("#billMonth, #billDate, #periodFrom, #periodTo, #billParty, #toBillList button, #discardBills")].map((node) => [node, node.disabled]);
@@ -446,6 +477,12 @@ $("saveBills").addEventListener("click", async () => {
   $("draftArea").inert = true;
   $("saveBills").disabled = true;
   try {
+    if (!(await billsState.refreshNumbers())) return;
+    const clash = billsState.numbers.find((number) => number.problem);
+    if (clash) {
+      setBillMessage(clash.problem, "err");
+      return;
+    }
     const saved = await api("/api/billing/save", { method: "POST", json: {
       invoices: billsState.drafts, serials: billsState.drafts.map((doc) => doc.billSerial ?? null),
     } });
