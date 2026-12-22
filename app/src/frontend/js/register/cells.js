@@ -115,17 +115,26 @@ function cellShown(td) {
 }
 
 function fillIdentifierCell(td, value) {
-  const segments = String(value ?? "").split(/(,)/);
-  segments.forEach((segment, index) => {
+  const text = String(value ?? "");
+  if (!text.includes(",")) {
+    td.textContent = text;
+    return;
+  }
+  const segments = text.split(/(,)/);
+  for (let index = 0; index < segments.length; index++) {
+    const segment = segments[index];
     if (segment) td.append(segment);
-    if (segment === "," && index < segments.length - 1) td.append(el("wbr"));
-  });
+    if (segment === "," && index < segments.length - 1) td.append(document.createElement("wbr"));
+  }
 }
 
 function fillWarningCell(td, entry) {
   const text = entry.warnings.join(" ");
-  td.title = text;
-  td.append(el("span", { class: "warning-text", text }));
+  if (text) td.title = text;
+  const span = document.createElement("span");
+  span.className = "warning-text";
+  span.textContent = text;
+  td.append(span);
 }
 
 // The BILL NO. column holds saved bill numbers (comma separated), a "Billed outside app" note, "No bill needed" for a party that is
@@ -263,37 +272,62 @@ function fillInwardCell(td, entry) {
 function fillEntryRow(tr, entry) {
   rowEntry.set(tr, entry);
   tr.dataset.entryId = String(entry.id);
-  tr.classList.remove(...ENTRY_STATUSES);
-  tr.classList.add(entry.status);
   const fromStock = stockRows.has(entry);
-  tr.classList.toggle("carried", entry.carriedOver || fromStock);
-  tr.classList.toggle("from-stock", fromStock);
-  tr.classList.toggle("has-warning", entry.warnings.length > 0);
-  const tips = entry.status === "allZero" ? [ALL_ZERO_TIP, ...entry.warnings] : [...entry.warnings];
-  if (fromStock) tips.unshift(STOCK_TIP);
-  const imported = importNote(entry.lastImport);
-  if (imported) tips.push(imported);
-  tr.title = tips.join("\n");
-  [...tr.cells].forEach((td, index) => { if (!td.classList.contains("cell-editing")) fillEntryCell(td, entry, index); });
+  let rowCls = entry.status;
+  if (entry.carriedOver || fromStock) rowCls += " carried";
+  if (fromStock) rowCls += " from-stock";
+  if (entry.warnings.length > 0) rowCls += " has-warning";
+  tr.className = rowCls;
+  const hasTips = entry.status === "allZero" || entry.warnings.length > 0 || fromStock || entry.lastImport;
+  if (hasTips) {
+    const tips = entry.status === "allZero" ? [ALL_ZERO_TIP, ...entry.warnings] : [...entry.warnings];
+    if (fromStock) tips.unshift(STOCK_TIP);
+    const imported = importNote(entry.lastImport);
+    if (imported) tips.push(imported);
+    tr.title = tips.join("\n");
+  } else if (tr.hasAttribute("title")) {
+    tr.removeAttribute("title");
+  }
+  const cells = tr.cells;
+  for (let index = 0; index < cells.length; index++) {
+    const td = cells[index];
+    if (!td.classList.contains("cell-editing")) fillEntryCell(td, entry, index);
+  }
 }
 
 function fillEntryCell(td, entry, index) {
-  const [, value, cls, render] = COLUMNS[index];
+  const col = COLUMNS[index];
+  const value = col[1];
+  const cls = col[2];
+  const render = col[3];
   const spec = CELL_SPECS[index];
-  td.className = typeof cls === "function" ? cls(entry) : cls || "";
-  td.removeAttribute("title");
+  const baseCls = typeof cls === "function" ? cls(entry) : cls || "";
+  const editable = cellEditable(entry, index);
+  if (td.hasAttribute("title")) td.removeAttribute("title");
   // The tick box survives a redraw of its row: a click on it first ends a cell edit in the same row, which redraws the
   // row, and a new box would miss that click.
   const pick = index === 0 && canSendFull(entry) ? td.querySelector(":scope > .send-pick") || sendPickBox() : null;
-  for (const node of [...td.childNodes]) if (node !== pick) node.remove();
   const draft = spec?.dispatch !== undefined ? dispatchDraft(entry, spec.dispatch) : null;
   if (draft) {
+    td.className = editable ? `${baseCls ? `${baseCls} ` : ""}cell-draft editable` : `${baseCls ? `${baseCls} ` : ""}cell-draft`;
     td.textContent = draftCellText(draft, spec.part);
-    td.classList.add("cell-draft");
     td.title = DRAFT_TIP;
-  } else if (render) render(td, entry);
-  else td.append(String(value(entry)));
-  if (cellEditable(entry, index)) td.classList.add("editable");
+  } else if (!render && !pick) {
+    td.className = editable ? (baseCls ? `${baseCls} editable` : "editable") : baseCls;
+    td.textContent = String(value(entry));
+  } else {
+    td.className = editable ? (baseCls ? `${baseCls} editable` : "editable") : baseCls;
+    if (td.firstChild) {
+      let node = td.firstChild;
+      while (node) {
+        const next = node.nextSibling;
+        if (node !== pick) node.remove();
+        node = next;
+      }
+    }
+    if (render) render(td, entry);
+    else td.append(String(value(entry)));
+  }
   if (pick) {
     pick.checked = sendPicks.has(entry.id);
     pick.setAttribute("aria-label", `Tick INW. NO. ${entry.inwardNo} to send it in full`);

@@ -6,26 +6,35 @@
   <title>MPH Register</title>
   <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/images/favicon.ico" sizes="any">
-  <script>try { document.documentElement.dataset.theme = localStorage.getItem("mph-theme") || "light"; document.documentElement.dataset.lang = localStorage.getItem("mph-lang") === "hi" ? "hi" : "en"; document.documentElement.lang = document.documentElement.dataset.lang; } catch { }</script>
+  <script>try { var _t = localStorage.getItem("mph-theme") || "light"; document.documentElement.dataset.theme = _t; document.documentElement.classList.toggle("dark", _t === "dark"); document.documentElement.dataset.lang = localStorage.getItem("mph-lang") === "hi" ? "hi" : "en"; document.documentElement.lang = document.documentElement.dataset.lang; } catch { }</script>
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand">MPH Register</div>
-    <nav class="tabs" role="tablist">
-      <button class="tab active" data-view="entry" role="tab">New Entry</button>
-      <button class="tab" data-view="register" role="tab">Register</button>
-      <button class="tab" data-view="partywise" role="tab">Party-wise</button>
-      <button class="tab hidden" data-view="aawak" role="tab" title="Goods arriving at the gate">Aawak</button>
-      <button class="tab" data-view="bills" role="tab">Bills</button>
-      <button class="tab hidden" data-view="dashboard" role="tab">Dashboard</button>
-      <button class="tab" data-view="masters" role="tab">Masters</button>
-      <button class="tab" data-view="import" role="tab">Import Excel</button>
+  <header class="top" data-slot="app-header">
+    <div class="brand">
+      <img src="assets/images/favicon.svg" alt="" class="brand-logo" width="26" height="26">
+      <span class="brand-name">MPH Register</span>
+    </div>
+    <nav class="tabs" role="tablist" data-slot="tabs-list">
+      <button class="tab active" data-view="entry" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg><span>New Entry</span></button>
+      <button class="tab" data-view="register" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg><span>Register</span></button>
+      <button class="tab" data-view="partywise" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Party-wise</span></button>
+      <button class="tab hidden" data-view="aawak" role="tab" title="Goods arriving at the gate"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>Aawak</span></button>
+      <button class="tab" data-view="bills" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg><span>Bills</span></button>
+      <button class="tab hidden" data-view="dashboard" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>Dashboard</span></button>
+      <button class="tab" data-view="masters" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg><span>Masters</span></button>
+      <button class="tab" data-view="import" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg><span>Import Excel</span></button>
     </nav>
-    <button type="button" id="menuToggle" class="menu-toggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="sideMenu" title="Open menu">
-      <span class="menu-icon" aria-hidden="true">☰</span>
-      <span>Menu</span>
-    </button>
+    <div class="top-actions">
+      <button type="button" id="quickThemeToggle" class="header-icon-btn" aria-label="Switch theme" title="Switch light / dark theme">
+        <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+      <button type="button" id="menuToggle" class="menu-toggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="sideMenu" title="Open menu">
+        <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        <span>Menu</span>
+      </button>
+    </div>
   </header>
 
   <main id="main">

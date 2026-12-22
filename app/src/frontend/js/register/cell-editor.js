@@ -38,18 +38,28 @@ function rowsOfEntry(id) {
   return [...rows];
 }
 
+// One template row cloned in native C++ instead of creating 27 cells + a click closure per row (12k+ rows).
+const entryRowTemplate = (() => {
+  const tr = document.createElement("tr");
+  for (let i = 0; i < COLUMNS.length; i++) tr.appendChild(document.createElement("td"));
+  return tr;
+})();
+
+document.addEventListener("click", (event) => {
+  const td = event.target.closest("td");
+  if (!td || td.classList.contains("cell-editing")) return;
+  const tr = td.parentElement;
+  if (!tr || !tr.dataset.entryId || !rowEntry.has(tr)) return;
+  // Let a cell that is still saving finish first, so the form opens with its new value.
+  if (td.cellIndex === 0) cellSaves.then(() => loadIntoForm(rowEntry.get(tr)));
+  else if (td.classList.contains("bill-cell") || td.classList.contains("warning-cell")) td.classList.toggle("expanded");
+  else openCellEditor(td);
+});
+
 function entryRow(entry) {
-  const tr = el("tr", {}, COLUMNS.map(() => el("td")));
+  const tr = entryRowTemplate.cloneNode(true);
   fillEntryRow(tr, entry);
   trackEntryRow(tr, entry.id);
-  tr.addEventListener("click", (event) => {
-    const td = event.target.closest("td");
-    if (!td || td.parentElement !== tr || td.classList.contains("cell-editing")) return;
-    // Let a cell that is still saving finish first, so the form opens with its new value.
-    if (td.cellIndex === 0) cellSaves.then(() => loadIntoForm(rowEntry.get(tr)));
-    else if (td.classList.contains("bill-cell") || td.classList.contains("warning-cell")) td.classList.toggle("expanded");
-    else openCellEditor(td);
-  });
   return tr;
 }
 

@@ -1,23 +1,24 @@
-/* ---------- Import ---------- */
+/* ---------- Import (shadcn ui-sdk-nova) ---------- */
+#view-import .subview > * { max-width: 1480px; margin-inline: auto; width: 100%; }
 .import-card + .import-card, #billImportResult + .import-card { margin-top: 14px; }
 .import-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; }
 .import-card-head > div { flex: 1 1 360px; }
 .import-card-head h1 { margin: 0 0 4px; }
 .import-card-head p { margin: 0; }
-.import-help { flex: 0 1 420px; background: var(--panel-2); border: 1px solid var(--line-soft); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 14.5px; }
-.import-help summary { cursor: pointer; font-weight: 700; color: var(--accent); list-style: none; display: flex; align-items: center; gap: 6px; }
+.import-help { flex: 0 1 420px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 9px 13px; font-size: 13.5px; }
+.import-help summary { cursor: pointer; font-weight: 600; color: var(--heading); list-style: none; display: flex; align-items: center; gap: 6px; }
 .import-help summary::-webkit-details-marker { display: none; }
-.import-help summary::before { content: "▸"; display: inline-block; transition: transform .15s ease; }
+.import-help summary::before { content: "▸"; display: inline-block; transition: transform .15s ease; color: var(--muted); }
 .import-help[open] summary::before { transform: rotate(90deg); }
 .import-help ul { margin: 8px 0 2px; padding-left: 18px; color: var(--muted); display: grid; gap: 4px; }
 
-.import-form { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
-.import-form .field { min-width: 260px; }
+.import-form { display: flex; gap: 10px 12px; align-items: flex-end; flex-wrap: wrap; }
+.import-form .field { min-width: 240px; }
 
 /* Report container: no inner vertical scrollboxes so only the view scrolls. */
 .report {
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-  box-shadow: var(--shadow); padding: 18px; margin-top: 14px; display: grid; gap: 16px;
+  box-shadow: var(--shadow-xs); padding: 18px 20px; margin-top: 14px; display: grid; gap: 16px;
 }
 .report.ok { border-top: 4px solid var(--ok); }
 .report.warn { border-top: 4px solid var(--warn); }

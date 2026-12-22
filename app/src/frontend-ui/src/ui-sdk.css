@@ -1,0 +1,121 @@
+@layer ui-sdk;
+
+@import "@ui-sdk/core/layer.css";
+@import "tailwindcss" source("../../frontend");
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *, [data-theme="dark"] *));
+
+@theme inline {
+  --font-heading: 'Geist Variable', Calibri, Carlito, "Segoe UI", "Nirmala UI", "Kohinoor Devanagari", "Noto Sans Devanagari", -apple-system, sans-serif;
+  --font-sans: 'Geist Variable', Calibri, Carlito, "Segoe UI", "Nirmala UI", "Kohinoor Devanagari", "Noto Sans Devanagari", -apple-system, sans-serif;
+  --font-data: Calibri, Carlito, 'Geist Variable', "Segoe UI", "Nirmala UI", "Kohinoor Devanagari", "Noto Sans Devanagari", -apple-system, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted-surface);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--shadcn-accent);
+  --color-accent-foreground: var(--shadcn-accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--shadcn-radius) * 0.6);
+  --radius-md: calc(var(--shadcn-radius) * 0.8);
+  --radius-lg: var(--shadcn-radius);
+  --radius-xl: calc(var(--shadcn-radius) * 1.4);
+  --radius-2xl: calc(var(--shadcn-radius) * 1.8);
+}
+
+/* shadcn ui-sdk-nova neutral OKLCH tokens + @ui-sdk/core token bridge */
+:root {
+  --shadcn-radius: 0.625rem;
+  --background: oklch(0.985 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted-surface: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.50 0 0);
+  --shadcn-accent: oklch(0.97 0 0);
+  --shadcn-accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.912 0 0);
+  --input: oklch(0.84 0 0);
+  --ring: oklch(0.556 0 0);
+  --ring-soft: oklch(0.556 0 0 / 0.22);
+
+  /* @ui-sdk/core semantic token bridge */
+  --ui-background: var(--card);
+  --ui-foreground: var(--foreground);
+  --ui-muted: var(--muted-surface);
+  --ui-muted-foreground: var(--muted-foreground);
+  --ui-border: var(--border);
+  --ui-input: var(--input);
+  --ui-primary: var(--primary);
+  --ui-primary-foreground: var(--primary-foreground);
+  --ui-destructive: var(--destructive);
+  --ui-ring: var(--ring-soft);
+  --ui-ring-border: var(--ring);
+  --ui-radius: var(--shadcn-radius);
+  --ui-shadow: 0 1px 2px oklch(0 0 0 / 0.05), 0 10px 28px -8px oklch(0 0 0 / 0.14);
+}
+
+:root[data-theme="dark"],
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.145 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted-surface: oklch(0.255 0 0);
+  --muted-foreground: oklch(0.68 0 0);
+  --shadcn-accent: oklch(0.269 0 0);
+  --shadcn-accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 18%);
+  --ring: oklch(0.62 0 0);
+  --ring-soft: oklch(0.62 0 0 / 0.30);
+
+  --ui-shadow: 0 1px 2px oklch(0 0 0 / 0.35), 0 14px 36px -8px oklch(0 0 0 / 0.65);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    overscroll-behavior-y: none;
+  }
+}
