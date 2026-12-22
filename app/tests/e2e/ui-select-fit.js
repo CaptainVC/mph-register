@@ -19,7 +19,10 @@ async function call(path, method = "GET", body) {
 
 async function seed() {
   const settings = await call("/api/settings");
-  await call("/api/settings", "PUT", { billRules: { ...settings.billRules, rowsPerBill: 5, totalMustStayBelow: 100000000 } });
+  await call("/api/settings", "PUT", {
+    billRules: { ...settings.billRules, rowsPerBill: 5, totalMustStayBelow: 100000000 },
+    display: { ...settings.display, showDashboard: true },
+  });
   await call("/api/masters/group", "POST", { name: "SELECT FIT GROUP", active: true });
   await call("/api/masters/finish", "POST", { name: "FZX", active: true, group: "SELECT FIT GROUP", color: "black" });
   await call("/api/masters/style", "POST", {
