@@ -267,6 +267,7 @@ Object.assign(window.mphI18n.exact, {
   "Preview with sample entries": "Sample Entries के साथ Preview",
   "Made by the real bill maker": "असली बिल निर्माता द्वारा तैयार",
   "Parties using it": "इसका उपयोग करने वाली पार्टियाँ",
+  "No parties match your search.": "आपकी Search से कोई पार्टी नहीं मिली।",
   "LINES": "Lines",
   "ORDER": "Order",
   "SMALL ENTRIES": "छोटी Entries",

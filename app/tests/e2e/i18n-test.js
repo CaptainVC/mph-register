@@ -85,6 +85,7 @@ const cases = [
   ["Dispatch not saved: it needs both JAWAK NAG and GATE PASS NO.", "जावक Save नहीं हुई: जावक नग और गेट पास नं. दोनों ज़रूरी हैं।"],
   ["Clearing JAWAK NAG removes dispatch 2 (1,200 JAWAK NAG, gate pass 7653).", "जावक नग खाली करने से जावक 2 हट जाएगी (1,200 जावक नग, गेट पास 7653)।"],
   ["Search", "Search"],
+  ["No parties match your search.", "आपकी Search से कोई पार्टी नहीं मिली।"],
   ["Clear filters", "Filters Clear करें"],
   ["New entries (3)", "नई Entries (3)"],
   ["Updated entries (1)", "Update हुई Entries (1)"],
