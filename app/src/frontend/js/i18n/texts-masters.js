@@ -233,6 +233,9 @@ Object.assign(window.mphI18n.exact, {
   "No rates yet — bills for this party need at least one.": "अभी कोई Rate नहीं — इस पार्टी के बिल के लिए कम से कम एक Rate ज़रूरी है।",
   "+ Add rate": "+ Rate Add करें",
   "Each change is saved at once": "हर बदलाव तुरंत Save हो जाता है",
+  "Rates are saved together with the party.": "Rates पार्टी के साथ Save होते हैं।",
+  "Choose a finish and enter a rate for every row.": "हर Row के लिए फ़िनिश चुनें और Rate डालें।",
+  "Choose each finish only once.": "हर फ़िनिश केवल एक बार चुनें।",
 
   // Masters: Billing styles
   "A billing style says what each bill line shows and how entries are put on lines. Every party picks one style, so changing a style changes the bills of all its parties.":

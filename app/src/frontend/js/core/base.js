@@ -67,6 +67,9 @@ async function api(path, options = {}) {
     error.errors = errors;
     throw error;
   }
+  if (init.method && init.method !== "GET" && !READ_ONLY_POSTS.test(path) && /^\/api\/(masters|settings)(\/|\?|$)/.test(path)) {
+    state.entriesCache.clear();
+  }
   return body;
 }
 

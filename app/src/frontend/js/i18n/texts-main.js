@@ -44,6 +44,7 @@ Object.assign(window.mphI18n.exact, {
   "Cancel": "Cancel करें",
   "Save": "Save करें",
   "Save changes": "बदलाव Save करें",
+  "Details changed. Make the bills again before saving.": "Details बदल गई हैं। Save करने से पहले बिल फिर से बनाएँ।",
   "Edit": "Edit करें",
   "Delete": "Delete करें",
   "Remove": "Remove करें",

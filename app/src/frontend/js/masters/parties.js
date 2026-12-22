@@ -51,14 +51,6 @@ function renderPartyMasters() {
 $("addParty").addEventListener("click", () => openPartyForm(null));
 $("partyDrawer").addEventListener("close", () => { mastersState.editingParty = null; markRow("partyMasterTable", "data-party", null); });
 
-function replaceParty(saved) {
-  const list = mastersState.data.parties;
-  const index = list.findIndex((x) => x.name === saved.name);
-  if (index >= 0) list[index] = saved; else list.push(saved);
-  renderPartyMasters();
-  renderSisterGroups();
-}
-
 // ---------- Sister firms (parties that share a sister-firm group name) ----------
 function sisterGroups() {
   const groups = new Map();
