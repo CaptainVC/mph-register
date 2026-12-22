@@ -40,7 +40,9 @@ const invoice = (id, allowed) => ({
       }
       if (request.url().endsWith("/cancel")) {
         bill.status = "cancelled";
-        bill.undoSave = { allowed: false, reason: "A cancelled bill keeps its number and cannot be undone.", token: null };
+        bill.undoSave = bill.source === "excel"
+          ? { allowed: true, reason: null, token: `token-${id}` }
+          : { allowed: false, reason: "A cancelled bill keeps its number and cannot be undone.", token: null };
       }
       return route.fulfill({ json: bill });
     });
@@ -92,8 +94,56 @@ const invoice = (id, allowed) => ({
     assert.equal(await page.locator("#ie-print").isEnabled(), true);
     assert.equal(await page.locator("#invoiceTable tbody tr").count(), 1);
     assert.equal(await page.locator("#invoiceTable tbody tr").locator("td").nth(8).textContent(), "CANCELLED");
+    await page.locator("#invoiceDrawer .drawer-foot button").filter({ hasText: /^Close$/ }).click();
+
+    // Imported bills have a separate release action, including after normal cancellation.
+    invoices.push({ ...invoice(3, true), source: "excel" });
+    await page.locator('#view-bills [data-sub="saved"]').click();
+    await page.reload();
+    await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
+    await page.locator('[data-view="bills"]').click();
+    await page.locator('#view-bills [data-sub="saved"]').click();
+    await page.locator('#invoiceTable tr[data-id="3"]').click();
+    await page.locator("#ie-release-import").click();
+    const detail = await page.locator("#appDialogBody").textContent();
+    assert.ok(detail.includes("cannot be restored"));
+    assert.ok(detail.includes("type it manually"));
+    assert.ok(detail.includes("Excel file will not change"));
+    assert.ok(detail.includes("never issued to a customer"));
+    assert.equal(await page.locator("#appDialogConfirm").textContent(), "Never issued - release number");
+    await page.locator("#appDialogCancel").click();
+    assert.equal(requests.length, 2);
+
+    failure = "The bill has changed. Reopen it before undoing the save.";
+    await page.locator("#ie-release-import").click();
+    await page.locator("#appDialogConfirm").click();
+    await page.waitForFunction((text) => document.querySelector("#ie-message").textContent === text, failure);
+    assert.equal(invoices.find((i) => i.id === 3).status, "saved");
+    failure = null;
+
+    await page.locator("#ie-cancel").click();
+    assert.ok((await page.locator("#appDialogBody").textContent()).includes("number stays used"));
+    await page.locator("#appDialogConfirm").click();
+    await page.waitForSelector("#ie-release-import:enabled");
+    assert.equal(invoices.find((i) => i.id === 3).status, "cancelled");
+
+    await page.evaluate(() => window.applyLanguage("hi"));
+    await page.locator("#ie-release-import").click();
+    await page.waitForFunction(() => document.querySelector("#appDialogBody").textContent.includes("Excel File नहीं बदलेगी"));
+    const hindi = await page.locator("#appDialogBody").textContent();
+    assert.ok(hindi.includes("बिल नंबर"));
+    assert.ok(hindi.includes("GST में Report नहीं हुआ"));
+    assert.equal(await page.locator("#appDialogConfirm").textContent(), "बिल जारी नहीं हुआ - नंबर वापस लें");
+    await page.locator("#appDialogCancel").click();
+    await page.evaluate(() => window.applyLanguage("en"));
+
+    await page.locator("#ie-release-import").click();
+    await page.locator("#appDialogConfirm").click();
+    await page.waitForFunction(() => !document.querySelector("#invoiceDrawer").open);
+    assert.deepEqual(requests.at(-1), { neverIssued: true, token: "token-3" });
+    assert.equal(invoices.some((i) => i.id === 3), false);
     assert.deepEqual(errors, []);
-    console.log("PASS: unified smart Cancel bill releases latest bill number, marks earlier bill CANCELLED, handles decline and error cleanly.");
+    console.log("PASS: app cancellation and explicit imported bill release, including confirmation, language and cancelled imports.");
   } finally {
     await browser.close();
   }

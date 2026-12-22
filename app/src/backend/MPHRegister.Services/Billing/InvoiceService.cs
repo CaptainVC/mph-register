@@ -175,18 +175,23 @@ public sealed class InvoiceService(
         if (!string.Equals(request.Token, availability.Token, StringComparison.Ordinal))
             throw new AppValidationException("The bill has changed. Reopen it before undoing the save.");
 
+        var rewind = invoices.MaxSerial(invoice.Fy) == invoice.Serial
+            && (long)settings.NextSerial(invoice.Fy) == (long)invoice.Serial + 1;
         invoices.UndoSave(new InvoiceUndoEntity(id, invoice.InvoiceNo, invoice.Fy, invoice.Serial, snapshot, Dates.Timestamp(clock.GetLocalNow())));
-        settings.SetNextSerial(invoice.Fy, invoice.Serial);
+        if (rewind) settings.SetNextSerial(invoice.Fy, invoice.Serial);
+        var next = settings.NextSerial(invoice.Fy);
         unit.Commit();
-        return new UndoInvoiceSaveResult(invoice.InvoiceNo, invoice.Serial);
+        return new UndoInvoiceSaveResult(invoice.InvoiceNo, next);
     }
 
     private InvoiceUndoAvailability UndoAvailability(InvoiceEntity invoice, string snapshot)
     {
+        if (invoice.Source == InvoiceSource.Excel.ToDbValue())
+            return new(true, null, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot))));
         if (invoice.Status != InvoiceStatus.Saved.ToDbValue())
             return new(false, "A cancelled bill keeps its number and cannot be undone.", null);
         if (invoice.Source != InvoiceSource.App.ToDbValue())
-            return new(false, "Imported Excel bills cannot release their numbers.", null);
+            return new(false, "This bill cannot release its number.", null);
         if (invoices.MaxSerial(invoice.Fy) != invoice.Serial)
             return new(false, "A later bill exists in this financial year, even if it is cancelled or for another party.", null);
         if ((long)settings.NextSerial(invoice.Fy) != (long)invoice.Serial + 1)
