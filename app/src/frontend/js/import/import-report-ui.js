@@ -13,6 +13,30 @@ function importBusy(container, text) {
   ]));
 }
 
+function importRequestError(container, error, classify, commit) {
+  const errors = Array.isArray(error.errors) && error.errors.length ? error.errors : [error.message];
+  const title = commit ? "Import could not be confirmed" : "Could not check the file";
+  container.replaceChildren(el("div", { class: "report err", role: "alert" }, [
+    importBanner({
+      tone: "err",
+      title,
+      subtitle: commit
+        ? "Check the register before trying again: the import may have been saved."
+        : "Check the details below, then try checking the file again.",
+    }),
+    importIssueBucket({ heading: "Problems found", tone: "err", groups: groupByClassifier(errors, (issue) => {
+      const group = classify(issue);
+      return group.key === "other-error" ? { ...group, hint: "Check the details below, then try checking the file again." } : group;
+    }), defaultOpen: true }),
+  ]));
+  toast(title, "err");
+}
+
+function importRefreshError(container, error) {
+  container.append(el("p", { class: "message err", role: "alert", text: `Saved, but the screen could not refresh: ${error.message}` }));
+  toast("Saved, but the screen could not refresh.", "warn");
+}
+
 function importBanner({ tone, title, subtitle, meta = [], actions = [] }) {
   const metaNodes = meta.filter((m) => m && m.value !== "" && m.value !== undefined && m.value !== null).map((m) =>
     el("span", { class: "ir-meta-pill" }, [

@@ -181,6 +181,8 @@
     [/^Downloaded (.+) with ([\d,]+) bill\(s\) written\. Open it in Excel and check it, then replace your workbook with it \(keep the old one until you have checked\)\.$/,
       (_, f, n) => `${f} Download हुई, ${n} बिल लिखे गए। इसे Excel में खोलकर Check करें, फिर अपनी वर्कबुक की जगह इसे रखें (Check होने तक पुरानी रखें)।`],
     [/^New parties \(added as inactive with the workbook's details\): (.+)$/, (_, p) => `नई पार्टियाँ (Workbook की Details के साथ Inactive Add हुईं): ${p}`],
+    [/^Parties (added|to add) as inactive: (.+)$/, (_, action, p) => `पार्टियाँ Inactive ${action === "added" ? "जुड़ीं" : "जोड़नी हैं"}: ${p}`],
+    [/^Saved, but the screen could not refresh: (.+)$/, (_, e) => `Save हो गया, लेकिन Screen Refresh नहीं हो सकी: ${translateCore(e)}`],
     [/^Inward entries of these parties that no bill line was linked to \(([\d,]+)\)$/, (_, n) => `इन पार्टियों की आवक Entries जो किसी बिल Line से Link नहीं हुईं (${n})`],
     [/^Marked ([\d,]+) ✓$/, (_, n) => `${n} Mark हो गईं ✓`],
     [/^Marked ([\d,]+) (?:entry|entries) as already billed$/, (_, n) => `${n} Entries को पहले से Billed Mark किया गया`],
@@ -209,6 +211,7 @@
     [/^Lorry walas (added|to add): (.+)$/, (_, act, list) => `लॉरी वाले (${act === "added" ? "जुड़े" : "जुड़ेंगे"}): ${list}`],
     [/^(.+) in the workbook, (.+) in the app \(kept\)$/, (_, w, a) => `Workbook में ${w}, ऐप में ${a} (ऐप वाला रखा गया)`],
     [/^(.+) ✓ given$/, (_, g) => `${g} ✓ दिया गया`],
+    [/^(.+) \(will be given on import\)$/, (_, g) => `${g} (Import पर दिया जाएगा)`],
     [/^(.+) \(tick the box above to give it\)$/, (_, g) => `${g} (देने के लिए ऊपर Box Tick करें)`],
     [/^Imported ✓ (.+): ([\d,]+) new, ([\d,]+) updated$/, (_, m, a, b) => `Import हो गया ✓ ${m}: ${a} नई, ${b} Update`],
 

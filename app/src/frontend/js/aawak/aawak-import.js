@@ -26,7 +26,16 @@ function aawakBannerInfo(report, ok, attentionCount) {
     return {
       tone: "done",
       title: "Imported ✓",
-      subtitle: "Aawak rows are saved and linked to inward slips. A backup was taken first.",
+      subtitle: "Aawak rows are saved. Check the report for any slips that could not be linked. A backup was taken first.",
+    };
+  }
+  if (report.upToDate && $("aawakImportGroups").checked && report.groups.some((g) => !g.currentGroup)) {
+    return {
+      tone: attentionCount > 0 ? "warn" : "ok",
+      title: "Rows are up to date — party groups are ready to save",
+      subtitle: attentionCount > 0
+        ? "Review the warnings below, then click 2. Import to save the party groups."
+        : "Nothing is saved yet. Click 2. Import to save the party groups.",
     };
   }
   if (report.upToDate) {
@@ -156,7 +165,7 @@ function renderAawakReport(report) {
         el("span", { class: "ir-badge-party", "data-no-i18n": "all", text: g.party }),
         el("span", { class: "ir-msg", text: g.currentGroup
           ? `${g.group} in the workbook, ${g.currentGroup} in the app (kept)`
-          : `${g.group}${g.applied ? " ✓ given" : " (tick the box above to give it)"}` }),
+          : `${g.group}${g.applied ? " ✓ given" : $("aawakImportGroups").checked ? " (will be given on import)" : " (tick the box above to give it)"}` }),
       ])),
     }));
   }
@@ -169,11 +178,11 @@ function renderAawakReport(report) {
   }
 
   const notes = [
-    report.addedParties.length ? el("div", { class: "ir-party-note", text: `Parties added as inactive: ${report.addedParties.join(", ")}` }) : "",
+    report.addedParties.length ? el("div", { class: "ir-party-note", text: `Parties ${report.imported ? "added" : "to add"} as inactive: ${report.addedParties.join(", ")}` }) : "",
     report.addedTransporters.length ? el("div", { class: "ir-party-note", text: `Lorry walas ${report.imported ? "added" : "to add"}: ${report.addedTransporters.join(", ")}` }) : "",
   ];
 
-  const reportTone = !ok ? "err" : report.imported ? "ok" : report.upToDate ? "info" : attentionCount > 0 ? "warn" : "ok";
+  const reportTone = !ok ? "err" : report.imported ? "ok" : banner.tone;
   const reportEl = el("div", { class: `report ${reportTone}` }, [
     importBanner({
       ...banner,
@@ -200,6 +209,12 @@ function renderAawakReport(report) {
 $("aawakImportFile").addEventListener("change", () => {
   $("aawakImportRun").disabled = true;
   $("aawakImportResult").replaceChildren();
+  aawakState.importReport = null;
+});
+for (const id of ["aawakImportMonth", "aawakImportGroups"]) $(id).addEventListener("change", () => {
+  $("aawakImportRun").disabled = true;
+  $("aawakImportResult").replaceChildren();
+  aawakState.importReport = null;
 });
 $("aawakImportCancel").addEventListener("click", () => {
   $("aawakImportFile").value = "";
@@ -208,28 +223,31 @@ $("aawakImportCancel").addEventListener("click", () => {
   aawakState.importReport = null;
 });
 $("aawakImportCheck").addEventListener("click", async () => {
-  if (!$("aawakImportFile").files[0]) { toast("Choose an Aawak workbook first.", "err"); return; }
+  if (!$("aawakImportFile").files[0]) { importRequestError($("aawakImportResult"), { errors: ["Choose an Aawak workbook first."] }, classifyAawakError, false); return; }
   $("aawakImportCheck").disabled = true;
   $("aawakImportRun").disabled = true;
-  $("aawakImportCancel").disabled = true;
+  for (const id of ["aawakImportCancel", "aawakImportFile", "aawakImportMonth", "aawakImportGroups"]) $(id).disabled = true;
   importBusy($("aawakImportResult"), "Checking the Aawak workbook…");
   try {
     const report = await sendAawakImport(false);
     if (!report) return;
     renderAawakReport(report);
-    $("aawakImportRun").disabled = report.errors.length > 0 || (report.upToDate && !report.groups.some((g) => !g.currentGroup));
+    $("aawakImportRun").disabled = report.errors.length > 0 || (report.upToDate && !($("aawakImportGroups").checked && report.groups.some((g) => !g.currentGroup)));
+    if (report.errors.length) toast(`Problems found in the workbook (${num(report.errors.length)}): nothing imported`, "err");
+    else if (report.upToDate && $("aawakImportRun").disabled) toast("Nothing new to import", "warn");
+    else if (report.warnings.some((warning) => classifyAawakWarning(warning).severity === "attention")) toast("Check passed with warnings — review the report.", "warn");
+    else toast("Check passed — review the report.");
   } catch (error) {
-    $("aawakImportResult").replaceChildren();
-    toast(errorText(error), "err");
+    importRequestError($("aawakImportResult"), error, classifyAawakError, false);
   } finally {
     $("aawakImportCheck").disabled = false;
-    $("aawakImportCancel").disabled = false;
+    for (const id of ["aawakImportCancel", "aawakImportFile", "aawakImportMonth", "aawakImportGroups"]) $(id).disabled = false;
   }
 });
 $("aawakImportRun").addEventListener("click", async () => {
   $("aawakImportCheck").disabled = true;
   $("aawakImportRun").disabled = true;
-  $("aawakImportCancel").disabled = true;
+  for (const id of ["aawakImportCancel", "aawakImportFile", "aawakImportMonth", "aawakImportGroups"]) $(id).disabled = true;
   importBusy($("aawakImportResult"), "Importing the Aawak workbook…");
   try {
     const report = await sendAawakImport(true);
@@ -237,14 +255,21 @@ $("aawakImportRun").addEventListener("click", async () => {
     renderAawakReport(report);
     if (report.imported) {
       aawakState.rowsKey = null;
-      await loadMasters();
       toast(`Imported ✓ ${formatMonth(report.aawakMonth)}: ${num(report.added)} new, ${num(report.updated)} updated`);
+      try {
+        await loadMasters();
+      } catch (error) {
+        importRefreshError($("aawakImportResult"), error);
+      }
+    } else if (report.errors.length) {
+      toast(`Problems found in the workbook (${num(report.errors.length)}): nothing imported`, "err");
+    } else {
+      toast("Nothing new to import", "warn");
     }
   } catch (error) {
-    $("aawakImportResult").replaceChildren();
-    toast(errorText(error), "err");
+    importRequestError($("aawakImportResult"), error, classifyAawakError, true);
   } finally {
     $("aawakImportCheck").disabled = false;
-    $("aawakImportCancel").disabled = false;
+    for (const id of ["aawakImportCancel", "aawakImportFile", "aawakImportMonth", "aawakImportGroups"]) $(id).disabled = false;
   }
 });
