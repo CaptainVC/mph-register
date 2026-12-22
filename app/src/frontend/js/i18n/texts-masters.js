@@ -30,6 +30,7 @@ Object.assign(window.mphI18n.exact, {
   "Make another bill": "अगला बिल बनाएँ",
   "Back to entries. The draft bills were not saved.": "Entries पर वापस। Draft बिल Save नहीं हुए।",
   "Bill date changed. Make the bills again before saving.": "बिल की Date बदली है। Save करने से पहले बिल दोबारा बनाएँ।",
+  "Bill period 'to' date is before the 'from' date.": "बिल Period की अंतिम Date, शुरू की Date से पहले है।",
   "No party matches. Clear the search to see all parties.": "कोई पार्टी नहीं मिली। सभी पार्टियाँ देखने के लिए Search Clear करें।",
   "Choose a party": "पार्टी चुनें",
   "Click a party with entries still to bill.": "जिस पार्टी की Entries का बिल अभी बाकी है, उस पर Click करें।",
