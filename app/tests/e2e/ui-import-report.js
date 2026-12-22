@@ -171,6 +171,69 @@ const billMixedReport = {
     assert.equal(checkCell, "Gross: Sheet 3800, App 3900; Total: Sheet 4000, App 4100");
     await page.evaluate(() => window.applyLanguage("en"));
 
+    // Cancel clears the workbook and report without affecting the other import.
+    await page.locator("#billImportCancel").click();
+    assert.equal(await page.locator("#billImportFile").inputValue(), "");
+    assert.equal(await page.locator("#billImportResult").textContent(), "");
+    assert.equal(await page.locator("#billImportRun").isDisabled(), true);
+    assert.notEqual(await page.locator("#importResult").textContent(), "");
+
+    const aawakReport = {
+      imported: false, upToDate: false, fileName: "aawak.xlsx", aawakMonth: "2026-10",
+      errors: [], warnings: [], changes: [], kept: [], notInWorkbook: [], groups: [],
+      addedParties: [], addedTransporters: [], added: 1, updated: 0, unchanged: 0, rows: 1, nag: 1,
+    };
+    for (const [tab, file, check, run, cancel, result, endpoint, payload] of [
+      ["bills", "#billImportFile", "#billImportCheck", "#billImportRun", "#billImportCancel", "#billImportResult", "**/api/billing/import", { ...billMixedReport, errors: [] }],
+      ["aawak", "#aawakImportFile", "#aawakImportCheck", "#aawakImportRun", "#aawakImportCancel", "#aawakImportResult", "**/api/import/aawak", aawakReport],
+    ]) {
+      if (tab === "aawak") await page.locator('.subtabs[data-group="import"] [data-sub="aawak"]').evaluate((el) => el.classList.remove("hidden"));
+      await page.locator(`.subtabs[data-group="import"] [data-sub="${tab}"]`).click();
+      await page.locator(file).setInputFiles({ name: "test.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("wb") });
+
+      let release;
+      let started;
+      const requestStarted = new Promise((resolve) => { started = resolve; });
+      const responseReady = new Promise((resolve) => { release = resolve; });
+      await page.route(endpoint, async (route) => {
+        started();
+        await responseReady;
+        await route.fulfill({ json: payload });
+      });
+      await page.locator(check).click();
+      await requestStarted;
+      assert.equal(await page.locator(cancel).isDisabled(), true, `${tab}: cannot cancel an active check`);
+      release();
+      await page.waitForFunction((selector) => !document.querySelector(selector).disabled, cancel);
+      assert.equal(await page.locator(run).isDisabled(), false, `${tab}: successful check enables import`);
+      assert.notEqual(await page.locator(result).textContent(), "");
+      await page.locator(cancel).click();
+      assert.equal(await page.locator(file).inputValue(), "");
+      assert.equal(await page.locator(result).textContent(), "");
+      assert.equal(await page.locator(run).isDisabled(), true);
+
+      await page.locator(file).setInputFiles({ name: "test.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("wb") });
+      assert.equal(await page.locator(run).isDisabled(), true, `${tab}: choosing a new file requires checking again`);
+      await page.locator(check).click();
+      await page.waitForFunction((selector) => !document.querySelector(selector).disabled, run);
+      let releaseImport;
+      let importStarted;
+      const importing = new Promise((resolve) => { importStarted = resolve; });
+      const importReady = new Promise((resolve) => { releaseImport = resolve; });
+      await page.route(endpoint, async (route) => {
+        importStarted();
+        await importReady;
+        await route.fulfill({ json: payload });
+      });
+      await page.locator(run).click();
+      await importing;
+      assert.equal(await page.locator(cancel).isDisabled(), true, `${tab}: cannot cancel an active import`);
+      releaseImport();
+      await page.waitForFunction((selector) => !document.querySelector(selector).disabled, cancel);
+      await page.locator(cancel).click();
+      assert.equal(await page.locator(result).textContent(), "", `${tab}: cancel clears an import result`);
+    }
+
     assert.deepEqual(errors, []);
     console.log("PASS ui-import-report: grouped issues, attention/auto split, search, bill filters, and Hinglish verified");
   } finally {

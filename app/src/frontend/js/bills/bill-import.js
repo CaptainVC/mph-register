@@ -385,20 +385,29 @@ function showBillImportError(error) {
 }
 
 $("billImportFile").addEventListener("change", () => { $("billImportRun").disabled = true; $("billImportResult").replaceChildren(); });
+$("billImportCancel").addEventListener("click", () => {
+  $("billImportFile").value = "";
+  $("billImportRun").disabled = true;
+  $("billImportResult").replaceChildren();
+  billsState.importReport = null;
+});
 $("billImportCheck").addEventListener("click", async () => {
   if (!$("billImportFile").files[0]) { showBillImportError({ errors: ["Choose the bill workbook first."] }); return; }
   $("billImportCheck").disabled = true;
   $("billImportRun").disabled = true;
+  $("billImportCancel").disabled = true;
   importBusy($("billImportResult"), "Checking the bill workbook…");
   try { renderBillImport(await sendBillImport(false)); } catch (error) {
     showBillImportError(error);
   } finally {
     $("billImportCheck").disabled = false;
+    $("billImportCancel").disabled = false;
   }
 });
 $("billImportRun").addEventListener("click", async () => {
   $("billImportCheck").disabled = true;
   $("billImportRun").disabled = true;
+  $("billImportCancel").disabled = true;
   importBusy($("billImportResult"), "Importing bills…");
   try {
     renderBillImport(await sendBillImport(true));
@@ -407,6 +416,7 @@ $("billImportRun").addEventListener("click", async () => {
     showBillImportError(error);
   } finally {
     $("billImportCheck").disabled = false;
+    $("billImportCancel").disabled = false;
   }
 });
 
