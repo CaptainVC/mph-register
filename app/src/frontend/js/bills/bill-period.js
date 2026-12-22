@@ -57,12 +57,17 @@ function clearBillCache() {
 // Coming back to the tab keeps the party lists read before, unless something they were read from changed since.
 async function showBills() {
   const stamp = billDataStamp();
-  if (!billCache.stamp || stamp.some((part, i) => part !== billCache.stamp[i])) clearBillCache();
+  const changed = !billCache.stamp || stamp.some((part, i) => part !== billCache.stamp[i]);
+  if (changed) clearBillCache();
   if (!$("billMonth").value) {
     $("billMonth").value = todayIso().slice(0, 7);
     applyMonthDates();
   }
-  await Promise.all([refreshBillYears(), refreshToBill()]);
+  await Promise.all([
+    refreshBillYears(),
+    refreshToBill(),
+    ...(changed && billsState.party ? [loadCandidates(billsState.party, { preserveSelection: true })] : []),
+  ]);
   // Bills can be imported on the Import Excel tab, so an open Saved bills list is read again.
   if ($("bills-saved").classList.contains("active")) await refreshInvoices();
 }
