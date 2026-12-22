@@ -13,7 +13,7 @@ case "$shard" in
     set -- ui-sticky-columns ui-no-bill-party ui-sister-firms ui-bill-no-edit ui-i18n ui-inline-edit ui-entry-delete ui-excel-export ui-return-to-origin ui-partywise-stock
     ;;
   4)
-    set -- ui-data-file ui-import-marks ui-import-history ui-toast-click-through ui-updates ui-rollback ui-aawak ui-aawak-totals ui-linked-entry ui-date-picker ui-laptop-layout
+    set -- ui-data-file ui-import-marks ui-import-report ui-import-history ui-toast-click-through ui-updates ui-rollback ui-aawak ui-aawak-totals ui-linked-entry ui-date-picker ui-laptop-layout
     ;;
   *)
     printf 'Unknown screen-regression shard: %s\n' "$shard" >&2

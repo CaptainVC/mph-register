@@ -53,56 +53,201 @@ async function sendImport(commit) {
 
 function renderImportError(errors) {
   toast(errors.length > 1 ? `Cannot import: ${errors[0]} (and ${num(errors.length - 1)} more)` : `Cannot import: ${errors[0]}`, "err");
-  $("importResult").replaceChildren(el("div", { class: "report err" }, [el("b", { text: "Cannot import:" }), el("ul", {}, errors.map((e) => el("li", { text: e })))]));
+  const groups = groupByClassifier(errors, classifyInwardError);
+  $("importResult").replaceChildren(el("div", { class: "report err" }, [
+    importBanner({
+      tone: "err",
+      title: "Cannot import",
+      subtitle: "Fix the problem below and click 1. Check file again.",
+    }),
+    importIssueBucket({
+      id: "importErrorsBucket",
+      heading: "Must fix before importing",
+      tone: "err",
+      groups,
+      defaultOpen: true,
+    }),
+  ]));
+}
+
+function inwardBannerInfo(report, ok, update, attentionCount) {
+  if (report.imported) {
+    return {
+      tone: "done",
+      title: update ? "Updated ✓" : "Imported ✓",
+      subtitle: "Saved safely in the app. A backup of your data was taken first.",
+    };
+  }
+  if (!ok) {
+    return {
+      tone: "err",
+      title: "Problems found — nothing imported",
+      subtitle: "Fix the red items below in Excel, save your file, then click 1. Check file again.",
+    };
+  }
+  if (report.upToDate) {
+    return {
+      tone: "info",
+      title: "Nothing to update — no new changes in this workbook",
+      subtitle: "Everything in this workbook is already saved in the app.",
+    };
+  }
+  if (attentionCount > 0) {
+    return {
+      tone: "warn",
+      title: update ? "Check passed — ready to update" : "Check passed — ready to import",
+      subtitle: "You can still import — review the yellow warnings below first, then click 2. Import (a backup is taken automatically).",
+    };
+  }
+  return {
+    tone: "ok",
+    title: update ? "Check passed — ready to update" : "Check passed — ready to import",
+    subtitle: "Everything looks good. Nothing is saved yet — click 2. Import to save (a backup is taken automatically).",
+  };
 }
 
 function renderReport(report) {
   const ok = report.errors.length === 0;
   const update = report.savedEntries > 0;
-  const rows = [
-    ["File", report.fileName], ["Register month", formatMonth(report.registerMonth)],
-    ...(update ? [["Entries already saved", report.savedEntries]] : []),
-    ["New entries", report.entries],
-    ...(update ? [["Entries changed", report.updatedEntries], ["Entries unchanged", report.unchangedEntries], ["Entries removed", report.removedEntries]] : []),
-    ...(report.otherMonthUpdates ? [["Entries of other months changed", report.otherMonthUpdates]] : []),
-    ["Carryover rows", report.carriedOver], ["Carryovers merged into earlier months", report.mergedCarryovers ?? 0],
-    ["Dispatch lines", report.dispatches], ["THAN", report.than], ["TP", report.tp],
-    ["NAG", report.nag], ["NETT THAN", report.nettThan], ["TWO PART", report.twoPart], ["JAWAK NAG", report.dispatched],
-  ];
-  const issue = (i) => el("li", { text: i.row ? `Excel row ${i.row}: ${i.message}` : i.message });
-  const title = report.imported ? (update ? "Updated ✓" : "Imported ✓")
-    : !ok ? "Problems found — nothing imported"
-      : report.upToDate ? "Nothing to update — no new changes in this workbook"
-        : update ? "Check passed — ready to update" : "Check passed — ready to import";
+  const errorGroups = groupByClassifier(report.errors, classifyInwardError);
+  const warningGroups = groupByClassifier(report.warnings, classifyInwardWarning);
+  const attentionGroups = warningGroups.filter((g) => g.severity === "attention");
+  const autoGroups = warningGroups.filter((g) => g.severity === "auto");
+  const attentionCount = attentionGroups.reduce((sum, g) => sum + g.items.length, 0);
+  const autoCount = autoGroups.reduce((sum, g) => sum + g.items.length, 0);
+  const banner = inwardBannerInfo(report, ok, update, attentionCount);
+
   // After an import, the Register can show just the entries it added or updated.
-  const actions = report.imported && (report.added.length || report.changes.length) ? [el("div", { class: "report-actions" }, [
+  const actions = report.imported && (report.added.length || report.changes.length) ? [
     ...(report.added.length ? [el("button", { type: "button", class: "secondary", id: "showImportAdded", text: "Show new entries in the Register",
       onclick: () => showImportInRegister("importAdded", report.registerMonth).catch(showFatal) })] : []),
     ...(report.changes.length ? [el("button", { type: "button", class: "secondary", id: "showImportUpdated", text: "Show updated entries in the Register",
       onclick: () => showImportInRegister("importUpdated", report.registerMonth).catch(showFatal) })] : []),
-  ])] : [];
-  const children = [
-    el("h2", { text: title }),
-    ...actions,
-    el("table", {}, [el("tbody", {}, rows.map(([k, v]) => el("tr", {}, [el("th", { text: k }), el("td", { text: typeof v === "number" ? num(v) : String(v) })])))]),
+  ] : [];
+
+  const kpis = [
+    report.errors.length ? { label: "Must fix (Errors)", value: report.errors.length, tone: "err", jumpTo: "importErrorsBucket" } : null,
+    attentionCount ? { label: "Warnings to check", value: attentionCount, tone: "warn", jumpTo: "importAttentionBucket" } : null,
+    update ? { label: "Entries already saved", value: report.savedEntries } : null,
+    { label: "New entries", value: report.entries, tone: report.entries > 0 ? "ok" : "", jumpTo: report.added.length ? "importAddedGroup" : "" },
+    update ? { label: "Entries changed", value: report.updatedEntries, tone: report.updatedEntries > 0 ? "changed" : "", jumpTo: report.changes.length ? "importUpdatedGroup" : "" } : null,
+    report.otherMonthUpdates ? { label: "Entries of other months changed", value: report.otherMonthUpdates, tone: "changed", jumpTo: report.changes.length ? "importUpdatedGroup" : "" } : null,
+    update ? { label: "Entries unchanged", value: report.unchangedEntries } : null,
+    update && report.removedEntries ? { label: "Entries removed", value: report.removedEntries, tone: "err", jumpTo: "importNotInWorkbookGroup" } : null,
+    autoCount ? { label: "Handled automatically", value: autoCount, tone: "info", jumpTo: "importAutoSection" } : null,
   ];
-  if (report.errors.length) children.push(el("h3", { text: `Errors (${report.errors.length})` }), el("ul", {}, report.errors.map(issue)));
-  if (report.added.length) {
-    children.push(el("h3", { id: "importAddedTitle", text: `New entries (${report.added.length})` }),
-      el("ul", { id: "importAddedList" }, report.added.map(issue)));
+
+  const totals = [
+    ["THAN", report.than],
+    ["TP", report.tp],
+    ["NAG", report.nag],
+    ["NETT THAN", report.nettThan],
+    ["TWO PART", report.twoPart],
+    ["JAWAK NAG", report.dispatched],
+    ["Dispatch lines", report.dispatches],
+    ["Carryover rows", report.carriedOver],
+    ["Carryovers merged", report.mergedCarryovers ?? 0],
+  ];
+
+  const sections = [];
+  if (errorGroups.length) {
+    sections.push(importIssueBucket({
+      id: "importErrorsBucket",
+      heading: "Must fix in Excel before importing",
+      subtitle: "Nothing is saved until these are resolved",
+      tone: "err",
+      groups: errorGroups,
+      defaultOpen: true,
+    }));
+  }
+  if (attentionGroups.length) {
+    sections.push(importIssueBucket({
+      id: "importAttentionBucket",
+      heading: "Warnings — check these",
+      subtitle: "Imported as-is and flagged in the Register",
+      tone: "warn",
+      groups: attentionGroups,
+      defaultOpen: true,
+    }));
   }
   if (report.changes.length) {
-    children.push(el("h3", { id: "importUpdatedTitle", text: `Updated entries (${report.changes.length})` }),
-      el("ul", { id: "importUpdatedList" }, report.changes.map(issue)));
+    sections.push(importGroupCard({
+      id: "importUpdatedGroup",
+      titleId: "importUpdatedTitle",
+      listId: "importUpdatedList",
+      title: "Updated entries",
+      hint: "These existing entries will be updated with what changed in Excel.",
+      tone: "changed",
+      count: report.changes.length,
+      open: report.changes.length <= 25,
+      itemNodes: report.changes.map(renderInwardChangeItem),
+    }));
+  }
+  if (report.added.length) {
+    sections.push(importGroupCard({
+      id: "importAddedGroup",
+      titleId: "importAddedTitle",
+      listId: "importAddedList",
+      title: "New entries",
+      hint: "These rows from Excel will be added as new entries in the Register.",
+      tone: "ok",
+      count: report.added.length,
+      open: report.added.length <= 15,
+      itemNodes: report.added.map(renderInwardAddedItem),
+    }));
   }
   if (report.kept.length) {
-    children.push(el("h3", { text: `Kept as in the app (${report.kept.length})` }),
-      el("p", { class: "muted", text: "These were changed in the app (or by a later month's carryover rows) since the last import. If the workbook is right, change them in the Register." }),
-      el("ul", {}, report.kept.map(issue)));
+    sections.push(importGroupCard({
+      id: "importKeptGroup",
+      title: "Kept as in the app",
+      hint: "These were changed in the app (or by a later month's carryover rows) since the last import. If the workbook is right, change them in the Register.",
+      tone: "warn",
+      count: report.kept.length,
+      open: report.kept.length <= 15,
+      itemNodes: report.kept.map(renderInwardKeptItem),
+    }));
   }
-  if (report.notInWorkbook.length) children.push(el("h3", { text: `Not in the workbook (${report.notInWorkbook.length})` }), el("ul", {}, report.notInWorkbook.map(issue)));
-  if (report.warnings.length) children.push(el("h3", { text: `Warnings — imported as-is, flagged in the Register (${report.warnings.length})` }), el("ul", {}, report.warnings.map(issue)));
-  $("importResult").replaceChildren(el("div", { class: `report ${ok ? "ok" : "err"}` }, children));
+  if (report.notInWorkbook.length) {
+    sections.push(importGroupCard({
+      id: "importNotInWorkbookGroup",
+      title: "Not in the workbook",
+      hint: "Imported entries missing from Excel will be removed; entries you typed directly in the app stay safe.",
+      tone: report.removedEntries > 0 ? "err" : "neutral",
+      count: report.notInWorkbook.length,
+      open: report.removedEntries > 0 || report.notInWorkbook.length <= 15,
+      itemNodes: report.notInWorkbook.map(renderInwardNotInWorkbookItem),
+    }));
+  }
+  if (autoGroups.length) {
+    sections.push(importAutoHandledSection({
+      id: "importAutoSection",
+      total: autoCount,
+      groups: autoGroups,
+    }));
+  }
+
+  const reportTone = !ok ? "err" : report.imported ? "ok" : report.upToDate ? "info" : attentionCount > 0 ? "warn" : "ok";
+  const reportEl = el("div", { class: `report ${reportTone}` }, [
+    importBanner({
+      ...banner,
+      meta: [
+        { label: "File", value: report.fileName, raw: true },
+        { label: "Register month", value: formatMonth(report.registerMonth), raw: true },
+      ],
+      actions,
+    }),
+    importKpiRow(kpis),
+    importTotalsStrip("Totals in this Excel file", totals),
+    ...sections,
+  ]);
+
+  const filter = attachImportFilterBar(reportEl);
+  if (filter && sections.length) {
+    sections[0].before(filter.bar);
+    reportEl.append(filter.emptyNote);
+  }
+
+  $("importResult").replaceChildren(reportEl);
   const month = formatMonth(report.registerMonth);
   if (report.imported) {
     toast(update
@@ -127,11 +272,17 @@ async function showImportInRegister(filterKey, month) {
 }
 
 $("previewImport").addEventListener("click", async () => {
+  if (!$("importFile").files[0]) { renderImportError(["Choose a workbook first."]); return; }
+  $("previewImport").disabled = true;
+  $("runImport").disabled = true;
+  importBusy($("importResult"), "Checking the workbook…");
   try {
     const report = await sendImport(false);
     if (report) renderReport(report);
   } catch (error) {
     renderImportError(error.errors || [error.message]);
+  } finally {
+    $("previewImport").disabled = false;
   }
 });
 
@@ -145,7 +296,9 @@ $("runImport").addEventListener("click", async () => {
     cancelText: "Go back",
     tone: "danger",
   }))) return;
+  $("previewImport").disabled = true;
   $("runImport").disabled = true;
+  importBusy($("importResult"), "Importing the workbook…");
   try {
     const report = await sendImport(true);
     if (report) renderReport(report);
@@ -153,5 +306,7 @@ $("runImport").addEventListener("click", async () => {
     await Promise.all([loadMasters(), refreshInfo(), fillMonthSelect($("registerViewMonth"), true), fillMonthSelect($("partyViewMonth"), true)]);
   } catch (error) {
     renderImportError(error.errors || [error.message]);
+  } finally {
+    $("previewImport").disabled = false;
   }
 });

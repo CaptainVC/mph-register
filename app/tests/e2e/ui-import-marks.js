@@ -58,15 +58,23 @@ async function shownRows(page) {
     await page.locator("#importFile").setInputFiles({ name: FILE, mimeType: "application/octet-stream", buffer: Buffer.from("test workbook") });
     await page.locator("#previewImport").click();
     await page.locator("#importAddedTitle").waitFor();
-    assert.equal(await page.locator("#importAddedTitle").textContent(), "New entries (1)");
-    assert.deepEqual(await page.locator("#importAddedList li").allTextContents(), ["Excel row 6: INW. NO. 3 of 2026-11-03 (MARK TEST): D.N. D3, THAN 10, FINISH S2G."]);
-    assert.equal(await page.locator("#importUpdatedTitle").textContent(), "Updated entries (2)");
-    assert.deepEqual(await page.locator("#importUpdatedList li").allTextContents(), [
-      "Excel row 5: INW. NO. 2 of 2026-11-02 (MARK TEST): THAN 10 → 12.",
-      "Excel row 9: INW. NO. 9 of 2026-10-09 (MARK TEST), 2026-10 register: LOT N. filled in (L9).",
-    ]);
-    const otherMonths = page.locator("#importResult tr", { hasText: "Entries of other months changed" });
-    assert.equal(await otherMonths.locator("td").textContent(), "1");
+    assert.equal(await page.locator("#importAddedTitle").textContent(), "New entries");
+    assert.equal(await page.locator("#importAddedGroup > summary .ir-count").textContent(), "1");
+    assert.deepEqual(
+      await page.locator("#importAddedList li").evaluateAll((lis) => lis.map((li) => [...li.querySelectorAll(".ir-badge, .ir-badge-date, .ir-badge-party, .ir-chip")].map((n) => n.textContent))),
+      [["Excel row 6", "INW. NO. 3", "03/Nov/26", "MARK TEST", "D.N. D3", "THAN 10", "FINISH S2G"]],
+    );
+    assert.equal(await page.locator("#importUpdatedTitle").textContent(), "Updated entries");
+    assert.equal(await page.locator("#importUpdatedGroup > summary .ir-count").textContent(), "2");
+    assert.deepEqual(
+      await page.locator("#importUpdatedList li").evaluateAll((lis) => lis.map((li) => [...li.querySelectorAll(".ir-badge, .ir-badge-date, .ir-badge-party, .ir-chip")].map((n) => n.textContent))),
+      [
+        ["Excel row 5", "INW. NO. 2", "02/Nov/26", "MARK TEST", "THAN10→12"],
+        ["Excel row 9", "INW. NO. 9", "09/Oct/26", "MARK TEST", "Oct 2026 register", "LOT N. filled in (L9)"],
+      ],
+    );
+    const otherMonths = page.locator("#importResult .ir-kpi", { hasText: "Entries of other months changed" });
+    assert.equal(await otherMonths.locator(".ir-kpi-val").textContent(), "1");
     assert.equal(await page.locator("#showImportAdded, #showImportUpdated").count(), 0, "a check offers nothing to show yet");
     const nestedScrolls = await page.locator("#importResult").evaluate((root) => [...root.querySelectorAll("*")]
       .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY)).map((el) => el.tagName));
