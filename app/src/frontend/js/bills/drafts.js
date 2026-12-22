@@ -11,14 +11,21 @@ function billGrid(doc, onChange, { readOnly = false, moveControl } = {}) {
   const calculatedCells = [];
 
   function cellInput(line, key, type = "text") {
-    const input = el("input", { type, class: `g-${key}` });
+    const input = el("input", { type, class: `g-${key}`, ...(key === "finish" ? { "aria-label": "Finish" } : {}) });
     input.value = line[key] ?? "";
     input.disabled = readOnly;
+    const container = key === "finish" ? el("div", { class: "combo" }, [input]) : null;
+    const combo = container && createCombo(container, () => state.masters.finishes, {
+      showAllOnClick: true,
+      onPick: () => input.dispatchEvent(new Event("change", { bubbles: true })),
+    });
     input.addEventListener("change", () => {
+      combo?.canonical();
+      if (key === "finish" && line[key] === input.value) return;
       line[key] = type === "number" ? (input.value === "" ? null : Number(input.value)) : input.value;
       onChange(false);
     });
-    return input;
+    return container || input;
   }
 
   function renderRows() {
