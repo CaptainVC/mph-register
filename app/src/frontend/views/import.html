@@ -6,10 +6,22 @@
   </nav>
 
   <div id="import-inward" class="subview scroll active">
-    <div class="card">
-      <h1>Import an inward register workbook</h1>
-      <p class="muted">Reads the <b>Main</b> sheet of a monthly workbook. Your workbook is never changed. A backup of the data file is taken before anything is imported.</p>
-      <p class="muted">Importing a month that is already in the app updates it: new rows are added, what changed in the workbook since the last import is applied, what was changed in the app is kept, and entries no longer in the workbook are removed (never billed ones). Check file lists every new and updated entry first; after importing, the Register's Last import filters show them.</p>
+    <div class="card import-card">
+      <div class="import-card-head">
+        <div>
+          <h1>Import an inward register workbook</h1>
+          <p class="muted">Reads the <b data-no-i18n="all">Main</b> sheet without changing your Excel file. Always takes a backup before saving.</p>
+        </div>
+        <details class="import-help">
+          <summary>How updating an existing month works</summary>
+          <ul>
+            <li>New rows in Excel are added.</li>
+            <li>Changes made in Excel since the last import are applied.</li>
+            <li>Changes you made in the app are kept safe.</li>
+            <li>Rows removed from Excel are removed here (billed entries are never removed).</li>
+          </ul>
+        </details>
+      </div>
       <div class="import-form">
         <div class="field"><label for="importFile">Workbook (.xlsm / .xlsx)</label><input id="importFile" type="file" accept=".xlsm,.xlsx,.xls"></div>
         <div class="field"><label for="importFinancialYear">Financial year</label><button type="button" id="importFinancialYear" data-dropdown title="April to March"></button></div>
@@ -23,10 +35,21 @@
   </div>
 
   <div id="import-aawak" class="subview scroll">
-    <div class="card">
-      <h1>Import an Aawak workbook</h1>
-      <p class="muted">Reads the <b>Main</b> sheet of the gate's monthly Aawak workbook (and its hidden <b>Details</b> lists). Your workbook is never changed. A backup is taken before anything is imported.</p>
-      <p class="muted">Import a newer copy of the same month as often as you like: rows are matched by Aawak NO, new rows are added, what changed in the workbook is applied and what was changed in the app is kept. Each row is then linked to its inward slips.</p>
+    <div class="card import-card">
+      <div class="import-card-head">
+        <div>
+          <h1>Import an Aawak workbook</h1>
+          <p class="muted">Reads the <b data-no-i18n="all">Main</b> sheet of the gate's monthly Aawak workbook (and its hidden <b data-no-i18n="all">Details</b> lists). Your Excel file is never changed, and a backup is taken first.</p>
+        </div>
+        <details class="import-help">
+          <summary>How updating an Aawak month works</summary>
+          <ul>
+            <li>Rows are matched by Aawak NO so you can re-import newer copies anytime.</li>
+            <li>New rows are added and workbook changes are applied; edits made in the app stay safe.</li>
+            <li>Each row is linked to its inward slips automatically.</li>
+          </ul>
+        </details>
+      </div>
       <div class="import-form">
         <div class="field"><label for="aawakImportFile">Workbook (.xlsm / .xlsx)</label><input id="aawakImportFile" type="file" accept=".xlsm,.xlsx,.xls"></div>
         <div class="field" style="min-width: 205px"><label for="aawakImportMonth">Aawak month</label><input id="aawakImportMonth" type="month" title="Read from the file name when left empty"></div>
@@ -39,9 +62,9 @@
   </div>
 
   <div id="import-bills" class="subview scroll">
-    <div class="card">
+    <div class="card import-card">
       <h1>Import bills from the Excel bill workbook</h1>
-      <p class="muted">Reads every filled bill on the <b>Main</b> sheet, checks each total, and links bill lines to inward entries so they are not billed again. Your workbook is never changed.</p>
+      <p class="muted">Reads every filled bill on the <b data-no-i18n="all">Main</b> sheet, checks each total, and links bill lines to inward entries so they are not billed again. Your workbook is never changed.</p>
       <div class="import-form">
         <div class="field"><label for="billImportFile">Bill workbook (.xlsm / .xlsx)</label><input id="billImportFile" type="file" accept=".xlsm,.xlsx,.xls"></div>
         <button type="button" id="billImportCheck">1. Check file</button>
@@ -49,7 +72,7 @@
       </div>
     </div>
     <div id="billImportResult"></div>
-    <div class="card">
+    <div class="card import-card">
       <h1>Re-check links of imported bills</h1>
       <p class="muted">Matches every bill imported from Excel to the inward register again — after correcting the register or giving sister firms a group in Masters → Parties. The bills and their totals stay as they are; only the inward entries they are linked to change. A backup is made before saving.</p>
       <div class="import-form">
