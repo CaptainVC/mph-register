@@ -52,7 +52,9 @@ Use **Import → Import bill** for existing Excel bills. **Bills** contains **Ma
 Turn on optional features such as **New Entry**, **Aawak** and **Billing styles** in **Menu → Settings → Features**.
 Without New Entry, click an inward number to correct an existing entry. **Menu → Dark mode** changes the theme.
 In **Masters → Billing styles**, search by party or style name. Suggested names are optional; simply opening
-a style or selecting it for a party never renames it.
+a style or selecting it for a party never renames it. **THAN breakdown** shows the individual entry quantities
+on shared lines, such as (15+28). Reference sorting uses the first non-empty printed column in LOT, D.N., G.P.N.
+order, before small entries are combined; the column may contain a different kind of number or a THAN breakdown.
 
 ---
 

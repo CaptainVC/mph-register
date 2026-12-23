@@ -293,7 +293,7 @@ Object.assign(window.mphI18n.exact, {
   "Same lot on one line": "एक ही लॉट एक Line में",
   "Same gate pass on one line": "एक ही गेट पास एक Line में",
   "Inward order (older first)": "आवक क्रम (पुराना पहले)",
-  "By the number shown (lot / D.N.)": "दिखाए गए नंबर के अनुसार (लॉट / D.N.)",
+  "Sort by first non-empty column: LOT, D.N., then G.P.N.": "पहले भरे हुए कॉलम से क्रम: LOT, D.N., फिर G.P.N.",
   "By inward date": "आवक Date के अनुसार",
 
   // Masters: Finishes, groups & colours

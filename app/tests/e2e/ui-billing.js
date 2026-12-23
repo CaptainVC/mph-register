@@ -153,7 +153,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   await page.click(".subtab[data-sub=styles]");
   await page.waitForFunction(() => document.querySelectorAll("#styleTable tbody tr").length === 12);
   const styleLabels = await page.$$eval("#styleTable tbody tr td:first-child", (cells) => cells.map((c) => c.textContent));
-  check("compact billing style labels are distinct", new Set(styleLabels).size === styleLabels.length && styleLabels.includes("Lot totals · Split qty · By number"));
+  check("billing style labels are distinct and descriptive", new Set(styleLabels).size === styleLabels.length && styleLabels.includes("Lot totals · THAN breakdown · Sort: LOT → D.N. → G.P.N."));
   await page.click('#styleTable tbody tr[data-style="D.N. + LOT"]');
   await page.waitForSelector("#sf-preview table");
   check("style form shows a preview made by the bill maker", (await page.$$("#sf-preview tbody tr")).length >= 3 && (await page.textContent("#sf-preview")).includes("12409"));
