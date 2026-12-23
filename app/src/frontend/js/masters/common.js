@@ -29,7 +29,7 @@ function cssColor(name) {
 // ---------- Billing style options ----------
 const COLUMN_OPTIONS = [["blank", "Leave empty"], ["gatePass", "Gate pass numbers"], ["designNo", "Design no. (D.N.)"], ["lotNo", "Lot no. (LOT N.)"]];
 const LINES_OPTIONS = [["onePerEntry", "One line per inward entry"], ["sameLot", "Same lot on one line"], ["sameGatePass", "Same gate pass on one line"]];
-const ORDER_OPTIONS = [["inward", "Inward order (older first)"], ["reference", "By the number shown (lot / D.N.)"], ["inwardDate", "By inward date"]];
+const ORDER_OPTIONS = [["inward", "Inward order (older first)"], ["reference", "Sort by first non-empty column: LOT, D.N., then G.P.N."], ["inwardDate", "By inward date"]];
 const optionText = (options, value) => (options.find(([v]) => v === value) || [value, value])[1];
 const STYLE_COLUMNS = { gatePass: "Gate pass", designNo: "Design", lotNo: "Lot" };
 
@@ -47,8 +47,8 @@ function suggestedStyleName(s) {
   if (s.lines === "sameLot" && columns === "Lot") parts[0] = "Lot totals";
   else if (s.lines === "sameLot") parts.push("By lot");
   if (s.lines === "sameGatePass") parts.push("By gate pass");
-  if (s.showQuantityBreakdown) parts.push("Split qty");
-  if (s.order === "reference") parts.push("By number");
+  if (s.showQuantityBreakdown) parts.push("THAN breakdown");
+  if (s.order === "reference") parts.push("Sort: LOT → D.N. → G.P.N.");
   if (s.order === "inwardDate") parts.push("By date");
   if (!s.combineSmallEntries) parts.push("Separate");
   return parts.join(" · ");

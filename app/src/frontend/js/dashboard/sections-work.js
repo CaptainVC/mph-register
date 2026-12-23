@@ -20,7 +20,7 @@ function unbilledSection(view) {
   const canBill = billsAvailable();
   const heads = [
     th(L("Party (bill to)", "पार्टी (बिल किसे)"), "left"), th(L("Estimated value", "अनुमानित राशि")), th(L("Entries", "Entries")), th(L("THAN", "थान")),
-    th(L("Oldest inward", "सबसे पुरानी आवक")), th(L("Days waiting", "इंतज़ार")), th(L("Earlier inward", "पुरानी आवक")), th(L("Missing rate", "Rate नहीं")),
+    th(L("Oldest inward", "सबसे पुरानी Inward")), th(L("Days waiting", "इंतज़ार")), th(L("Earlier inward", "पुरानी Inward")), th(L("Missing rate", "Rate नहीं")),
     th(L("Dispatch flags", "जावक की जाँच")), th(L("Still in factory", "अभी फ़ैक्ट्री में")), ...(canBill ? [th("")] : []),
   ];
   const body = rows.map((row) => el("tr", { class: row.daysWaiting > m.f.oldAfterDays ? "old" : "" }, [
@@ -37,8 +37,8 @@ function unbilledSection(view) {
     ...(canBill ? [el("td", { class: "num" }, [el("button", { type: "button", class: "small", text: L("Review entries", "Entries जाँचें"), onclick: () => makeBillFor(partyName(row.party), row.oldest).catch(showFatal) })])] : []),
   ]));
   const csv = csvButton("dashCsvUnbilled", "to be billed", () => [
-    [L("Party (bill to)", "पार्टी (बिल किसे)"), L("Estimated value", "अनुमानित राशि"), L("Entries", "Entries"), "THAN", L("Oldest inward", "सबसे पुरानी आवक"), L("Days waiting", "इंतज़ार के दिन"),
-      L("Earlier inward", "पुरानी आवक"), L("Missing rate", "Rate नहीं"), L("Dispatch flags", "जावक की जाँच"), L("Still in factory (THAN)", "फ़ैक्ट्री में (थान)"), L("Still in factory (estimate)", "फ़ैक्ट्री में (अनुमान)")],
+    [L("Party (bill to)", "पार्टी (बिल किसे)"), L("Estimated value", "अनुमानित राशि"), L("Entries", "Entries"), "THAN", L("Oldest inward", "सबसे पुरानी Inward"), L("Days waiting", "इंतज़ार के दिन"),
+      L("Earlier inward", "पुरानी Inward"), L("Missing rate", "Rate नहीं"), L("Dispatch flags", "जावक की जाँच"), L("Still in factory (THAN)", "फ़ैक्ट्री में (थान)"), L("Still in factory (estimate)", "फ़ैक्ट्री में (अनुमान)")],
     ...all.map((row) => [partyName(row.party), row.ready.value, row.ready.entries, row.ready.than, row.oldest || "", row.daysWaiting, row.earlierInward.entries, row.missingRate.entries, row.dispatchIssue.entries, row.factory.than, row.factory.value]),
   ]);
   return [
@@ -47,7 +47,7 @@ function unbilledSection(view) {
         "इस अवधि में आया माल, आज तक। बिल लिंक न होना यह साबित नहीं करता कि बिल नहीं बना। बिल बनाने से पहले सेव बिल, Excel और जावक जाँचें।"), [
         all.length ? el("div", { class: "unbilled-top" }, [
           el("div", { class: "unbilled-big" }, [el("span", { class: "kpi-label", text: L("Estimated before GST", "GST से पहले अनुमान") }), el("b", { class: "kpi-value", title: rsFull(u.ready.value), text: rs(u.ready.value) }),
-            el("span", { class: "muted", text: L(`${entriesText(u.ready.entries)} · ${num(u.ready.than)} THAN. Age from the last valid dispatch, or from inward if none:`, `${entriesText(u.ready.entries)} · ${num(u.ready.than)} थान। आख़िरी सही जावक से समय, नहीं तो आवक से:`) })]),
+            el("span", { class: "muted", text: L(`${entriesText(u.ready.entries)} · ${num(u.ready.than)} THAN. Age from the last valid dispatch, or from inward if none:`, `${entriesText(u.ready.entries)} · ${num(u.ready.than)} थान। आख़िरी सही जावक से समय, नहीं तो Inward से:`) })]),
           el("div", { class: "unbilled-age" }, [total > 0 ? ageBar : "", ageLegend]),
         ]) : "",
         all.length ? reviewFlags(u) : "",
@@ -63,7 +63,7 @@ function unbilledSection(view) {
 function reviewFlags(u) {
   const lastBill = niceDate(dashState.model.f.coverage.lastBill);
   const flags = [
-    [L(`Came in on or before the last saved bill (${lastBill})`, `आख़िरी सेव बिल (${lastBill}) तक की आवक`), u.earlierInward],
+    [L(`Came in on or before the last saved bill (${lastBill})`, `आख़िरी सेव बिल (${lastBill}) तक की Inward`), u.earlierInward],
     [L("Missing finish or rate (historical estimate, if available)", "फ़िनिश या Rate नहीं (पुराने बिलों से अनुमान, यदि उपलब्ध)"), u.missingRate],
     [L("Dispatch date or quantity needs checking", "जावक की तारीख़ या मात्रा जाँचें"), u.dispatchIssue],
     [L("Not dispatched, but early billing is enabled", "जावक नहीं हुई, पर पहले बिल की अनुमति है"), u.beforeDispatch],
@@ -89,7 +89,7 @@ function clothSection(view) {
       L("Dispatches dated in the period", "इस अवधि की तारीख़ वाली जावक")] }),
     ...(view.includesCurrent ? [kpi({ id: "kpi-cloth-month", label: L(`This month so far · ${monthOnly(t.month)}`, `यह Month अब तक · ${monthOnly(t.month)}`), value: t.upTo ? thanText(t.than) : "—",
       tone: changeTone(sameDays, { flat: 5 }) === "bad" ? "warn" : "",
-      lines: [t.upTo ? L(`Recorded through ${niceDate(t.upTo)} · ${entriesText(t.entries)}`, `${niceDate(t.upTo)} तक दर्ज · ${entriesText(t.entries)}`) : L("No inward entries recorded this month", "इस महीने कोई आवक दर्ज नहीं"),
+      lines: [t.upTo ? L(`Recorded through ${niceDate(t.upTo)} · ${entriesText(t.entries)}`, `${niceDate(t.upTo)} तक दर्ज · ${entriesText(t.entries)}`) : L("No inward entries recorded this month", "इस महीने कोई Inward दर्ज नहीं"),
         trendLine(sameDays, L("same recorded days last month", "पिछले महीने के इन्हीं दर्ज दिनों"), { flat: 5 }),
         t.upTo && sameDays === null ? L("No comparable prior-month data", "पिछले महीने का तुलनीय डेटा नहीं") : ""] })] : []),
     kpi({ id: "kpi-cloth-stock", label: L("In the factory now", "अभी फ़ैक्ट्री में"), value: L(`${num(stock.pieces)} pieces`, `${num(stock.pieces)} नग`),
@@ -109,7 +109,7 @@ function thanCard(view) {
   const received = months.reduce((sum, month) => sum + inwardIn(view, month).than, 0);
   const billed = months.reduce((sum, month) => sum + billsIn(view, month).than, 0);
   return card("dash-than", L("Cloth received and cloth billed (THAN)", "आया माल और बिल हुआ माल (थान)"),
-    L("Received includes repairs and uses inward date. Billed uses priced quantities and bill date. The difference is not stock or unbilled work.", "आवक में रिपेयर शामिल हैं और आवक की तारीख़ ली जाती है। बिलिंग में बिल के थान और बिल की तारीख़ ली जाती है। इनका अंतर स्टॉक या बिना बिल का काम नहीं है।"), [
+    L("Received includes repairs and uses inward date. Billed uses priced quantities and bill date. The difference is not stock or unbilled work.", "Inward में रिपेयर शामिल हैं और Inward की तारीख़ ली जाती है। बिलिंग में बिल के थान और बिल की तारीख़ ली जाती है। इनका अंतर स्टॉक या बिना बिल का काम नहीं है।"), [
       columnChart({ categories: months, labels: months.map(shortMonth), series: [
         { name: L("Received", "आया"), values: months.map((month) => inwardIn(view, month).than), className: "s-in", short: (v) => num(v) },
         { name: L("Billed", "बिल हुआ"), values: months.map((month) => billsIn(view, month).than), className: "s-billed", short: (v) => num(v) },
@@ -156,7 +156,7 @@ function stockCard(view) {
 function quietCard(view) {
   const quiet = quietFor(view);
   const end = niceDate(dashState.model.f.coverage.lastInward);
-  return card("dash-quiet", view.parties.length === 1 ? L("Recent inward pace", "हाल की आवक की रफ़्तार") : L("Parties sending less cloth", "कम माल भेज रही पार्टियाँ"),
+  return card("dash-quiet", view.parties.length === 1 ? L("Recent inward pace", "हाल की Inward की रफ़्तार") : L("Parties sending less cloth", "कम माल भेज रही पार्टियाँ"),
     end ? L(`30 days ending ${end} versus the earlier recorded pace`, `${end} तक के 30 दिनों की पुरानी दर्ज रफ़्तार से तुलना`) : "", [
       quiet.length ? dashTable([th(L("Party", "पार्टी"), "left"), th(L("Usual (THAN)", "सामान्य (थान)")), th(L("Last 30 days", "पिछले 30 दिन")), th(L("Last cloth came", "आख़िरी माल आया"))],
         quiet.map((q) => el("tr", {}, [
@@ -164,7 +164,7 @@ function quietCard(view) {
           td(num(q.usualThan)),
           td(num(q.recentThan), "num low"),
           td(L(`${niceDate(q.lastInward)} (${num(q.daysSinceLast)} days ago)`, `${niceDate(q.lastInward)} (${num(q.daysSinceLast)} दिन पहले)`), "num wrap-ok"),
-        ]))) : emptyNote(view.includesCurrent ? L("No slowdown flagged in the available inward data.", "दर्ज आवक में कोई कमी चिन्हित नहीं।")
+        ]))) : emptyNote(view.includesCurrent ? L("No slowdown flagged in the available inward data.", "दर्ज Inward में कोई कमी चिन्हित नहीं।")
           : L("Slowdowns are checked for periods that include the current month.", "कमी की जाँच उन अवधियों की होती है जिनमें मौजूदा Month शामिल है।")),
     ]);
 }
@@ -213,7 +213,7 @@ function footnote() {
     el("ul", {}, [
       L("Billed value is job charges after discount and before GST. Cancelled and future-dated bills are not counted in these totals.", "बिल राशि में Discount के बाद और GST से पहले का Job Charge है। रद्द और भविष्य की तारीख़ वाले बिल कुल में नहीं हैं।"),
       L("The queue uses configured rates less discount; without a rate it uses recent party or firm billing per THAN, if available. These are estimates, not invoice totals.", "बिलिंग सूची में तय Rate से Discount घटाते हैं। Rate न होने पर पार्टी या फ़र्म की हाल की प्रति थान बिलिंग, अगर उपलब्ध हो, लेते हैं। ये अनुमान हैं, बिल का कुल नहीं।"),
-      L("Bills follow the party on the saved invoice; inward and stock follow the party in the register. Sister firms are not combined.", "बिल सेव किए गए बिल की पार्टी के अनुसार हैं; आवक और स्टॉक रजिस्टर की पार्टी के अनुसार हैं। सिस्टर फ़र्म अलग रहती हैं।"),
+      L("Bills follow the party on the saved invoice; inward and stock follow the party in the register. Sister firms are not combined.", "बिल सेव किए गए बिल की पार्टी के अनुसार हैं; Inward और स्टॉक रजिस्टर की पार्टी के अनुसार हैं। सिस्टर फ़र्म अलग रहती हैं।"),
       L("This dashboard does not report cash received, outstanding collections, profit, or net tax payable.", "यह Dashboard मिली नक़दी, बाक़ी वसूली, मुनाफ़ा या शुद्ध देय कर नहीं दिखाता।"),
       L("The dashboard reads the data again every time you open it, every minute while it is open, and when you press Refresh.", "Dashboard हर बार खोलने पर, खुला रहने पर हर मिनट, और Refresh करें दबाने पर डेटा फिर से पढ़ता है।"),
     ].map((text) => el("li", { text }))),

@@ -47,7 +47,7 @@ function renderPartyPanel() {
         kpi({ id: "panel-share", label: L("Share of all billing", "कुल बिलिंग में हिस्सा"), value: view.allBilled.taxable ? pct((b.taxable * 100) / view.allBilled.taxable) : "—",
           lines: [b.than ? L(`${perThan(b.taxable / b.than)} per THAN`, `प्रति थान ${perThan(b.taxable / b.than)}`) : "", b.gross ? L(`Discount ${pct((b.discount * 100) / b.gross)}`, `Discount ${pct((b.discount * 100) / b.gross)}`) : ""] }),
         kpi({ id: "panel-waiting", label: L("Waiting to be billed", "बिल बाक़ी"), value: rs(u.ready.value), tone: u.ready.entries ? "warn" : "",
-          lines: [L(`${entriesText(u.ready.entries)} · today`, `${entriesText(u.ready.entries)} · आज तक`), u.oldest ? L(`Oldest inward ${niceDate(u.oldest)}`, `सबसे पुरानी आवक ${niceDate(u.oldest)}`) : ""] }),
+          lines: [L(`${entriesText(u.ready.entries)} · today`, `${entriesText(u.ready.entries)} · आज तक`), u.oldest ? L(`Oldest inward ${niceDate(u.oldest)}`, `सबसे पुरानी Inward ${niceDate(u.oldest)}`) : ""] }),
         kpi({ id: "panel-cloth", label: L("Cloth received", "आया माल"), value: thanText(w.than),
           lines: [L(`${num(stock.pieces)} pieces in the factory now`, `अभी फ़ैक्ट्री में ${num(stock.pieces)} नग`), party.lastInward ? L(`Last cloth ${niceDate(party.lastInward)}`, `आख़िरी माल ${niceDate(party.lastInward)}`) : ""] }),
       ]),

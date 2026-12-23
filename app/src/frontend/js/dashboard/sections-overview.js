@@ -52,7 +52,7 @@ function kpiRows(view) {
       tone: changeTone(clothChange, { flat: 5 }) === "bad" ? "warn" : "",
       spark: sparkline(spark.map((month) => inwardIn(view, month).than)),
       lines: [trendLine(clothChange, clothAgainst, { flat: 5 }),
-        w.entries ? L(`${entriesText(w.entries)}${w.value ? ` · work worth about ${rs(w.value)}` : ""}`, `${entriesText(w.entries)}${w.value ? ` · लगभग ${rs(w.value)} का काम` : ""}`) : L("No inward entries in this period", "इस अवधि में कोई आवक नहीं"),
+        w.entries ? L(`${entriesText(w.entries)}${w.value ? ` · work worth about ${rs(w.value)}` : ""}`, `${entriesText(w.entries)}${w.value ? ` · लगभग ${rs(w.value)} का काम` : ""}`) : L("No inward entries in this period", "इस अवधि में कोई Inward नहीं"),
         w.repairThan ? L(`Includes ${num(w.repairThan)} repair THAN`, `${num(w.repairThan)} रिपेयर थान शामिल`) : "",
         view.includesCurrent && t.upTo ? L(`Recorded through ${niceDate(t.upTo)}`, `${niceDate(t.upTo)} तक दर्ज`) : ""] }),
     kpi({ id: "kpi-stock", label: L("In the factory now", "अभी फ़ैक्ट्री में"), value: L(`${num(stock.pieces)} pieces`, `${num(stock.pieces)} नग`),
