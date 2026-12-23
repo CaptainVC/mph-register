@@ -89,7 +89,7 @@ async function checkSticky(page, table) {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.route("**/api/partywise?**", (route) => route.fulfill({ json: entries }));
     await page.route(/\/api\/entries(\?.*)?$/, (route) => route.fulfill({ json: entries }));
-    await require("./full-workspace")(page, BASE);
+    await require("./with-new-entry")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
 
     await page.locator('[data-view="register"]').click();

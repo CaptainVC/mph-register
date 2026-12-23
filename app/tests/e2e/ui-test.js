@@ -25,7 +25,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   page.on("response", (r) => r.status() >= 400 && badResponses.push(`${r.status()} ${r.request().method()} ${r.url().replace(BASE, "")}`));
   page.on("dialog", (d) => { consoleErrors.push(`unexpected dialog: ${d.message()}`); d.dismiss(); });
 
-  await require("./full-workspace")(page, BASE);
+  await require("./with-new-entry")(page, BASE);
   await page.waitForFunction(() => document.getElementById("inwardNo").value !== "");
   await page.waitForFunction(() => document.activeElement.id === "party", null, { timeout: 3000 }).catch(() => {});
   check("starts focused on PARTY", await page.evaluate(() => document.activeElement.id === "party"));

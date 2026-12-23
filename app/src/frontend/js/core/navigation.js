@@ -5,8 +5,7 @@
 // ---------- App shell ----------
 function syncNavigation(name) {
   const inward = ["entry", "register", "partywise"].includes(name);
-  const saved = name === "bills" && !state.info.fullWorkspace && $("bills-saved").classList.contains("active");
-  const primary = inward ? "inward" : saved ? "saved" : name;
+  const primary = inward ? "inward" : name;
   $("inwardTabs").classList.toggle("hidden", !inward);
   $("inwardTabs").querySelectorAll("button").forEach((button) => {
     button.classList.toggle("active", button.dataset.view === name);
@@ -53,12 +52,7 @@ let infoCheckedAt = Date.now();
 document.body.dataset.screen = document.querySelector(".view.active")?.id.replace(/^view-/, "") || "";
 document.querySelectorAll(".tab, #inwardTabs button").forEach((tab) => tab.addEventListener("click", () => {
   returnTrips.length = 0;
-  const name = tab.dataset.view;
-  if (!state.info.fullWorkspace && (name === "saved" || name === "bills")) {
-    switchSubview("bills", name === "saved" ? "saved" : "make", false);
-    return switchView("bills");
-  }
-  return switchView(name);
+  return switchView(tab.dataset.view);
 }));
 
 // ---------- Going back after opening something from another tab ----------

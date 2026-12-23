@@ -51,19 +51,28 @@ async function seed() {
     await page.goto(BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
 
-    // A fresh data folder opens directly on billing, with the complete Settings menu still available.
-    assert.ok(await page.locator("#bills-make").isVisible());
-    assert.deepEqual(await page.locator(".tab:visible").allTextContents(), ["Make bills", "Saved bills", "Masters", "Import inward"]);
+    assert.ok(await page.locator("#view-register").isVisible());
+    assert.deepEqual(await page.locator(".tab:visible").allTextContents(), ["Inward", "Bills", "Masters", "Import"]);
     assert.equal(await page.locator('.tab[data-view="aawak"]').isVisible(), false, "Aawak hidden by default");
     assert.equal(await page.locator('.tab[data-view="dashboard"]').isVisible(), false, "Dashboard hidden by default");
     assert.equal(await page.locator('.tab[data-view="bills"]').isVisible(), true, "Bills visible by default");
-    assert.equal(await page.locator("#inwardTabs").isVisible(), false, "Inward waits for Full app");
+    assert.deepEqual(await page.locator("#inwardTabs button:visible").allTextContents(), ["Register", "Party-wise"]);
     assert.equal(await page.locator('.tab[data-view="import"]').isVisible(), true, "Import Excel visible by default");
 
     // Open Settings → Data & backup.
     await page.locator("#menuToggle").click();
+    assert.equal(await page.locator("#workspaceSwitch, #quickThemeToggle").count(), 0);
+    await page.locator("#themeSwitch").check();
+    await page.locator("#themeSwitch:enabled").waitFor();
+    await page.reload();
+    await page.locator("html.ready").waitFor();
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+    await page.locator("#menuToggle").click();
+    await page.locator("#themeSwitch").uncheck();
+    await page.locator("#themeSwitch:enabled").waitFor();
     await page.locator("#menuSettings").click();
     await page.locator("#set-data-file").waitFor();
+    assert.equal(await page.locator("#display-theme").count(), 0);
     const cardText = await page.locator("#set-data-file").textContent();
     assert.ok(cardText.includes("Inward entries: 1"), cardText);
     assert.ok(cardText.includes("Bills: 1"), cardText);

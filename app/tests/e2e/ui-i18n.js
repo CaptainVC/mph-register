@@ -12,7 +12,7 @@ const BASE = process.env.MPH_BASE_URL || "http://127.0.0.1:5152";
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await require("./full-workspace")(page, BASE);
+    await require("./with-new-entry")(page, BASE);
     await page.waitForSelector("#party");
     await page.waitForFunction(() => document.activeElement.id === "party");
     assert.equal(await page.locator("#langHi").textContent(), "हिन्दी (Hinglish)");

@@ -31,24 +31,64 @@ const COLUMN_OPTIONS = [["blank", "Leave empty"], ["gatePass", "Gate pass number
 const LINES_OPTIONS = [["onePerEntry", "One line per inward entry"], ["sameLot", "Same lot on one line"], ["sameGatePass", "Same gate pass on one line"]];
 const ORDER_OPTIONS = [["inward", "Inward order (older first)"], ["reference", "By the number shown (lot / D.N.)"], ["inwardDate", "By inward date"]];
 const optionText = (options, value) => (options.find(([v]) => v === value) || [value, value])[1];
-const COLUMN_SHORT = { blank: "—", gatePass: "gate pass", designNo: "D.N.", lotNo: "lot" };
+const STYLE_COLUMNS = { gatePass: "Gate pass", designNo: "Design", lotNo: "Lot" };
 
-function styleSummary(s) {
-  if (!s) return "";
-  const cols = [["G.P.N.", s.gpnColumn], ["D.N.", s.dnColumn], ["LOT", s.lotColumn]].filter(([, v]) => v !== "blank")
-    .map(([h, v]) => (COLUMN_SHORT[v] === h || (h === "LOT" && v === "lotNo") ? h : `${h}=${COLUMN_SHORT[v]}`)).join(" + ");
-  const parts = [cols];
-  if (s.lines === "sameLot") parts.push("same lot on one line");
-  if (s.lines === "sameGatePass") parts.push("same gate pass on one line");
-  if (s.showQuantityBreakdown) parts.push("(15+28)");
-  if (s.order === "reference") parts.push("sorted by number");
-  if (s.order === "inwardDate") parts.push("by inward date");
-  if (!s.combineSmallEntries) parts.push("small entries apart");
+function styleColumns(s) {
+  return [["gatePass", s.gpnColumn], ["designNo", s.dnColumn], ["lotNo", s.lotColumn]].flatMap(([key, value]) => {
+    if (value === "blank") return [];
+    return [key === value ? STYLE_COLUMNS[key] : `${STYLE_COLUMNS[value]} in ${STYLE_COLUMNS[key]}`];
+  }).join(" + ");
+}
+
+function suggestedStyleName(s) {
+  const columns = styleColumns(s);
+  if (!columns) return "";
+  const parts = [columns];
+  if (s.lines === "sameLot" && columns === "Lot") parts[0] = "Lot totals";
+  else if (s.lines === "sameLot") parts.push("By lot");
+  if (s.lines === "sameGatePass") parts.push("By gate pass");
+  if (s.showQuantityBreakdown) parts.push("Split qty");
+  if (s.order === "reference") parts.push("By number");
+  if (s.order === "inwardDate") parts.push("By date");
+  if (!s.combineSmallEntries) parts.push("Separate");
   return parts.join(" · ");
+}
+
+// Imported style names double as keys. Only shorten the old generated wording for display.
+function styleLabel(s) {
+  return mastersState.styleLabels.get(s.name) ?? s.name;
+}
+
+function styleLabels(styles) {
+  const labels = new Map();
+  const taken = new Set(styles.map((s) => s.name.toLowerCase()));
+  for (const s of styles) {
+    const [columns, ...rules] = s.name.split(", ");
+    const generated = columns.replace(/ \(15\+28\)$/, "").split(" + ").every((column) =>
+      /^(G\.P\.N\.|D\.N\.|LOT)( in (G\.P\.N\.|D\.N\.|LOT) column)?$/.test(column))
+      && rules.every((rule) => /^(same (lot|gate pass) on one line( \(15\+28\))?|sorted by number|by inward date|small entries apart)$/.test(rule));
+    if (!generated) continue;
+    const short = suggestedStyleName(s);
+    const key = short.toLowerCase();
+    if (key !== s.name.toLowerCase() && taken.has(key)) continue;
+    labels.set(s.name, short);
+    taken.add(key);
+  }
+  return labels;
+}
+
+function styleRules(s) {
+  return el("div", { class: "style-rules" }, [
+    el("span", { text: optionText(LINES_OPTIONS, s.lines) }),
+    el("span", { text: optionText(ORDER_OPTIONS, s.order) }),
+    el("span", { text: s.combineSmallEntries ? "Combine small entries" : "Keep small entries separate" }),
+    ...(s.showQuantityBreakdown ? [el("span", { text: "Show THAN breakdown" })] : []),
+  ]);
 }
 
 async function loadFullMasters() {
   mastersState.data = await api("/api/masters/full");
+  mastersState.styleLabels = styleLabels(mastersState.data.styles);
   return mastersState.data;
 }
 

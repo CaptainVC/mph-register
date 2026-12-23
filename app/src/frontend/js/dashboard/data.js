@@ -183,6 +183,6 @@ document.addEventListener("mph-lang", () => {
 window.addEventListener("load", () => setTimeout(() => {
   const idle = window.requestIdleCallback || ((run) => setTimeout(run, 0));
   idle(() => {
-    if (!dashState.model && !dashState.busy && state.info?.fullWorkspace && state.info.showDashboard) loadDashboard({ quiet: true }).catch(() => {});
+    if (!dashState.model && !dashState.busy && state.info?.showDashboard) loadDashboard({ quiet: true }).catch(() => {});
   }, { timeout: 5000 });
 }, DASH_PREFETCH_MS));

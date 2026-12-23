@@ -81,7 +81,7 @@ async function entry(id) {
     await page.clock.install({ time: new Date("2026-11-21T12:00:00") });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await require("./full-workspace")(page, BASE);
+    await require("./with-new-entry")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     const hide = page.locator("#noticeBar:visible button");
     if (await hide.count()) await hide.first().click();
@@ -246,7 +246,7 @@ async function entry(id) {
     const tall = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const desk = await tall.newPage();
     desk.on("pageerror", (error) => errors.push(error.message));
-    await require("./full-workspace")(desk, BASE);
+    await require("./with-new-entry")(desk, BASE);
     await desk.waitForFunction(() => document.documentElement.classList.contains("ready"));
     assert.ok((await box(desk.locator("header.top"))).height >= 59, "a tall window keeps the full top bar");
     await desk.locator('[data-view="register"]').click();

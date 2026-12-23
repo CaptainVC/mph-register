@@ -8,10 +8,7 @@ let makingBills = false;
 
 const emptyBillHead = $("candidateHead").firstElementChild;
 const importForBilling = $("importForBilling");
-$("openSavedList").addEventListener("click", () => {
-  switchSubview("bills", "saved");
-  syncNavigation("bills");
-});
+$("openSavedList").addEventListener("click", () => switchSubview("bills", "saved"));
 importForBilling.addEventListener("click", () => {
   switchSubview("import", "inward");
   switchView("import");

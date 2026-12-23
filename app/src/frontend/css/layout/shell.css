@@ -6,60 +6,37 @@ body {
   display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden;
 }
 :root:not(.ready) * { transition: none !important; }
-body:not([data-workspace]) :is(.tabs, .view) { visibility: hidden; }
-body[data-workspace="billing"] :is(.subtabs[data-group="import"], .subtabs[data-group="bills"], #showImportAdded, #showImportUpdated) { display: none; }
-body[data-workspace="billing"] .top { background: #122c49; border-color: #122c49; }
-body[data-workspace="billing"] :is(.brand, .tab, .header-icon-btn) { color: #f3f8ff; box-shadow: none; }
-body[data-workspace="billing"] :is(.tab, .header-icon-btn):hover { background: #284768; }
-body[data-workspace="billing"] .tab.active { background: #fff; color: #143c6e; border-color: transparent; }
-body[data-workspace="billing"] .tab.active .nav-icon { color: inherit; }
-body[data-workspace="billing"] .brand { padding-right: 16px; margin-right: 6px; border-right: 1px solid #527295; }
-body[data-workspace="billing"] .status-bar { background: var(--bg); border: 0; }
-body[data-workspace="billing"] .tab { min-height: 36px; padding-inline: 16px; font-size: 16px; }
-body[data-workspace="billing"] .tabs { gap: 8px; }
+:root:not(.ready) .tabs { visibility: hidden; }
 
 /* ---------- App shell (shadcn ui-sdk-nova neutral header, zero GPU blur over scrolling tables) ---------- */
 .top {
   position: relative; z-index: 20;
   display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 20px;
-  background: var(--brand);
-  color: var(--brand-text);
-  border-bottom: 1px solid var(--line);
+  background: #122c49; color: #f3f8ff;
+  border-bottom: 1px solid #122c49;
 }
 .brand {
   display: inline-flex; align-items: center; gap: 9px;
-  font-weight: 600; font-size: 17px; white-space: nowrap; letter-spacing: -.02em; color: var(--heading);
+  font-weight: 600; font-size: 17px; white-space: nowrap; letter-spacing: -.02em; padding-right: 16px; border-right: 1px solid #527295;
 }
 .brand-logo { width: 26px; height: 26px; border-radius: 6px; flex: none; display: block; }
 .tabs { display: flex; align-items: center; gap: 3px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab {
   display: inline-flex; align-items: center; gap: 7px;
-  background: transparent; color: var(--brand-muted); border: 1px solid transparent; height: 36px; padding: 0 12px;
-  font-size: 14.5px; font-weight: 500; border-radius: 8px; cursor: pointer; white-space: nowrap;
+  background: transparent; color: inherit; border: 1px solid transparent; height: 36px; padding: 0 14px;
+  font-size: 16px; font-weight: 500; border-radius: 8px; cursor: pointer; white-space: nowrap; box-shadow: none;
   transition: background-color .15s, color .15s, border-color .15s, box-shadow .15s;
 }
 .tab .nav-icon { width: 16px; height: 16px; flex: none; opacity: .78; transition: opacity .15s; }
-.tab:hover { background: var(--panel-2); color: var(--heading); border-color: transparent; }
+.tab:hover { background: #284768; border-color: transparent; }
 .tab:hover .nav-icon { opacity: 1; }
 .tab.active, .tab.active:hover {
-  background: var(--primary); color: var(--primary-foreground); font-weight: 600;
-  border-color: var(--primary); box-shadow: var(--shadow-xs);
+  background: #fff; color: #143c6e; font-weight: 600;
 }
 .tab.active .nav-icon { opacity: 1; }
 
 .top-actions { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-.header-icon-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; padding: 0; border-radius: 8px;
-  background: transparent; color: var(--muted); border: 1px solid transparent; cursor: pointer;
-}
-.header-icon-btn:hover { background: var(--panel-2); color: var(--heading); border-color: transparent; }
-.header-icon-btn svg { width: 18px; height: 18px; }
-.theme-icon-sun { display: none; }
-.theme-icon-moon { display: block; }
-:root[data-theme="dark"] .theme-icon-sun, :root.dark .theme-icon-sun { display: block; }
-:root[data-theme="dark"] .theme-icon-moon, :root.dark .theme-icon-moon { display: none; }
 
 .menu-toggle {
   display: inline-flex; align-items: center; gap: 7px;
@@ -87,18 +64,17 @@ main > * { flex: 0 0 auto; }
 .subview.fit.active { display: flex; flex-direction: column; gap: 12px; }
 .subview.scroll.active { overflow: auto; }
 @media (max-width: 900px) {
-  .brand-name, .tab .nav-icon, .header-icon-btn { display: none; }
-  body[data-workspace="billing"] .tab { padding-inline: 9px; font-size: 14px; }
+  .brand-name, .tab .nav-icon { display: none; }
+  .tab { padding-inline: 9px; font-size: 14px; }
   .top { padding-inline: 8px; gap: 6px; }
   main { padding: 8px; }
 }
 @media (max-width: 620px) {
-  body[data-workspace="billing"] .top { height: auto; flex-wrap: wrap; padding-block: 5px; }
-  body[data-workspace="billing"] .brand-name { display: inline; }
+  header.top { height: auto; flex-wrap: wrap; padding-block: 5px; }
+  .brand-name { display: inline; }
   .top-actions { margin-left: auto; }
-  body[data-workspace="billing"] .tabs { order: 1; flex-basis: 100%; }
-  body[data-workspace="billing"] .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  body[data-workspace="billing"] .tab { justify-content: center; }
+  .tabs { order: 1; flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .tab { justify-content: center; }
 }
 
 h1 { font-size: 22px; margin: 0; color: var(--heading); font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
