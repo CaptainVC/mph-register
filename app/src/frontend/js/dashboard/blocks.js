@@ -270,7 +270,7 @@ function coverageText(view) {
     [lastInward, lastDispatch, lastBill] = [latest("lastInward"), latest("lastDispatch"), latest("lastBill")];
   }
   return [
-    [L("Last inward", "आख़िरी आवक"), lastInward],
+    [L("Last inward", "आख़िरी Inward"), lastInward],
     [L("Last dated dispatch", "आख़िरी तारीख़ वाली जावक"), lastDispatch],
     [L("Last saved bill", "आख़िरी सेव किया बिल"), lastBill],
   ].map(([label, date]) => `${label}: ${date ? niceDate(date) : L("none recorded", "दर्ज नहीं")}`).join(" · ");

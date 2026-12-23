@@ -103,24 +103,12 @@ async function loadCandidates(party, { force = false, preserveSelection = false 
 
 function renderCandidates(overrides = new Map()) {
   const c = billsState.candidates;
-  const hasDiscount = c.discount !== null && c.discount !== undefined;
-  const hasGstin = Boolean(c.gstin);
   const identity = el("div", { class: "bill-party-identity" }, [
     el("span", { class: "bill-party-label", text: "Entries for" }),
     el("h2", { text: c.billParty, "data-no-i18n": "all" }),
     ...(!c.active ? [el("span", { class: "bill-party-status", text: "Inactive" })] : []),
   ]);
-  const discount = el("div", { class: `bill-discount${hasDiscount ? "" : " missing"}` }, [
-    el("span", { text: "Discount" }), el("strong", { text: hasDiscount ? `${num(c.discount)}%` : "Not set" }),
-  ]);
-  const details = el("details", { class: "bill-party-details" }, [
-    el("summary", { text: "Party details" }),
-    el("div", { class: hasGstin ? "bill-gstin" : "bill-gstin missing" }, [
-      el("span", { text: "GSTIN" }), el("strong", { text: c.gstin || "Not set", "data-no-i18n": hasGstin ? "all" : "false" }),
-    ]),
-  ]);
-  if (c.billBeforeDispatch) details.append(el("p", { class: "bill-party-status", text: "Bills can include unsent entries" }));
-  const head = el("div", { class: "bill-party-header" }, [identity, discount, details]);
+  const head = el("div", { class: "bill-party-header" }, [identity]);
   if (c.noBillNeeded) head.append(el("div", { class: "bill-party-alert" }, [
     el("span", { text: "This party is marked No bill needed, so no bills are made for it." }),
     el("button", { type: "button", class: "secondary", text: "Change in Masters", onclick: () => fixBillParty(c.billParty) }),

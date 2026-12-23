@@ -25,6 +25,14 @@ async function seed() {
     name: LEGACY, gpnColumn: "blank", dnColumn: "blank", lotColumn: "lotNo", lines: "sameLot",
     order: "reference", showQuantityBreakdown: true, combineSmallEntries: true,
   });
+  await call("/api/masters/style", "POST", {
+    name: "D.N., sorted by number", gpnColumn: "blank", dnColumn: "designNo", lotColumn: "blank",
+    lines: "onePerEntry", order: "reference", combineSmallEntries: true,
+  });
+  await call("/api/masters/style", "POST", {
+    name: "LOT, same lot on one line (15+28)", gpnColumn: "blank", dnColumn: "blank", lotColumn: "lotNo",
+    lines: "sameLot", order: "inward", showQuantityBreakdown: true, combineSmallEntries: true,
+  });
   for (const name of [FINISH, OTHER]) await call("/api/masters/finish", "POST", { name, active: true, group: "REFRESH GROUP", color: "black" });
   await call("/api/masters/style", "POST", {
     name: "REFRESH STYLE", gpnColumn: "gatePass", dnColumn: "designNo", lotColumn: "lotNo",
@@ -101,11 +109,15 @@ async function seed() {
     assert.deepEqual(party.rates, { [FINISH]: 175, [OTHER]: 80 });
     await page.locator("#partyDrawer .drawer-head button").click();
     await page.locator('[data-view="bills"]').click();
-    await page.waitForFunction(() => document.querySelector("#candidateHead .bill-discount strong")?.textContent === "12%");
+    await page.waitForFunction(() => document.querySelector("#candidateTable tbody tr")?.cells[8].textContent === "175");
+    assert.equal(await page.locator("#candidateHead .bill-discount, #candidateHead .bill-party-details").count(), 0);
     assert.equal(await page.locator("#candidateTable .cand:checked").count(), 2, "manual selection survives and the new default is applied");
     assert.equal(await page.locator("#draftArea .draft").count(), 0, "stale drafts are removed");
     assert.match(await page.locator("#billMessage").textContent(), /Make the bills again/);
     assert.deepEqual(await page.locator("#candidateTable tbody tr").evaluateAll((rows) => rows.map((row) => row.cells[8].textContent)), ["175", "175", "175"]);
+    await page.locator("#makeBills").click();
+    assert.equal(await page.locator("#billDiscount0").inputValue(), "12", "drafts still use the party's updated discount");
+    await page.locator("#discardBills").click();
 
     // Saving settings also refreshes the already-selected party, without losing the selection.
     let candidatesRequested = 0;
@@ -141,8 +153,12 @@ async function seed() {
     await page.locator("#pf-name").fill("REFRESH NEW PARTY");
     await page.locator("#pf-active").uncheck();
     assert.equal(await page.locator("#pf-name").inputValue(), "REFRESH NEW PARTY", "changing Active does not submit the form");
+    await chooseDropdown(page.locator("#pf-style"), "D.N., sorted by number");
+    assert.equal(await page.locator("#pf-style").textContent(), "Design · Sort: LOT → D.N. → G.P.N.");
+    await chooseDropdown(page.locator("#pf-style"), "LOT, same lot on one line (15+28)");
+    assert.equal(await page.locator("#pf-style").textContent(), "Lot totals · THAN breakdown");
     await chooseDropdown(page.locator("#pf-style"), LEGACY);
-    assert.equal(await page.locator("#pf-style").textContent(), "Lot totals · Split qty · By number");
+    assert.equal(await page.locator("#pf-style").textContent(), "Lot totals · THAN breakdown · Sort: LOT → D.N. → G.P.N.");
     await page.locator(".party-shortcuts button", { hasText: "Rates" }).click();
     assert.equal(await page.locator("#pf-rates h3").evaluate((h) => h === document.activeElement), true);
     for (let i = 0; i < 2; i++) {
@@ -187,6 +203,24 @@ async function seed() {
 
     await page.locator('[data-view="masters"]').click();
     await page.locator('.subtab[data-sub="styles"]').click();
+    const legacyRow = page.locator("#styleTable tr").filter({ hasText: "Lot totals · THAN breakdown · Sort: LOT → D.N. → G.P.N." });
+    await legacyRow.click();
+    assert.equal(await page.locator("#sf-order").textContent(), "Sort by first non-empty column: LOT, D.N., then G.P.N.");
+    await page.locator("#styleForm button", { hasText: "Use suggested name" }).click();
+    assert.equal(await page.locator("#sf-name").inputValue(), "Lot totals · THAN breakdown · Sort: LOT → D.N. → G.P.N.");
+    await page.locator("#styleDrawer .drawer-head button").click();
+    await page.locator("#appDialogConfirm").click();
+    assert.ok((await call("/api/masters/full")).styles.some((style) => style.name === LEGACY), "discarding the suggestion keeps the saved style name");
+    await page.locator("#menuToggle").click();
+    await page.locator("#langHi").click();
+    await page.locator("#sideMenuClose").click();
+    const designRow = page.locator('#styleTable tr[data-style="D.N., sorted by number"]');
+    await page.waitForFunction(() => document.documentElement.dataset.lang === "hi");
+    assert.match(await designRow.textContent(), /हर Inward Entry के लिए एक Line/);
+    assert.doesNotMatch(await designRow.textContent(), /आवक/);
+    await page.locator("#menuToggle").click();
+    await page.locator("#langEn").click();
+    await page.locator("#sideMenuClose").click();
     await page.locator("#styleSearch").fill("LIST TEST PARTY 34");
     await page.locator('#styleTable tr[data-style="LIST TEST STYLE"]').waitFor();
     assert.equal(await page.locator("#styleTable tbody tr").count(), 1);

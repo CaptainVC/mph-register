@@ -12,7 +12,7 @@
     "no rate", "✓ matches", "Combined", "Apart",
     "Leave empty", "Gate pass numbers", "Design no. (D.N.)", "Lot no. (LOT N.)",
     "One line per inward entry", "Same lot on one line", "Same gate pass on one line",
-    "Inward order (older first)", "By the number shown (lot / D.N.)", "By inward date",
+    "Inward order (older first)", "Sort by first non-empty column: LOT, D.N., then G.P.N.", "By inward date",
   ]);
 
   const DATA_SELECT_IDS = new Set(["pf-style", "pf-color", "ff-color", "ff-group", "rate-finish"]);

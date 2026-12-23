@@ -86,8 +86,10 @@ async function seed() {
     assert.equal(await page.locator("#pf-before-dispatch").isDisabled(), true);
     assert.match(await page.locator("#partyMasterTable tbody tr", { hasText: SKIPPED }).textContent(), /no bill needed/);
     await page.locator("#pf-no-bill").uncheck();
-    await page.locator("#pf-save").click();
-    await page.waitForFunction(async (name) => (await (await fetch("/api/masters/full")).json()).parties.some((p) => p.name === name && !p.noBillNeeded), SKIPPED);
+    await Promise.all([
+      page.waitForResponse((response) => response.url().endsWith("/api/masters/party") && response.request().method() === "POST" && response.ok()),
+      page.locator("#pf-save").click(),
+    ]);
     assert.equal((await call("/api/masters/full")).parties.find((p) => p.name === SKIPPED).noBillNeeded, false);
     assert.deepEqual(errors, []);
     console.log("PASS: A party that needs no bill is marked in the register, left out of Make bills and editable in Masters.");
