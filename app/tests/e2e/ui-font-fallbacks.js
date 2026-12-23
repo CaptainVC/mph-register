@@ -39,6 +39,7 @@ async function call(method, body) {
       ["algerian", ["Algerian", "Castellar", "Times New Roman", "serif"]],
     ]) {
       const dropdown = page.locator(`#print-font-${id}`);
+      assert.deepEqual(await dropdown.locator("..").locator(".font-order li span").allTextContents(), names);
       await dropdown.click();
       const list = page.locator(`#${await dropdown.getAttribute("aria-controls")}`);
       assert.equal(await list.getAttribute("aria-multiselectable"), "true");
@@ -54,14 +55,35 @@ async function call(method, body) {
     await save();
     assert.deepEqual((await call("GET")).print.fontFallbacks, defaults);
 
-    await control.click();
+    const picker = control.locator("..");
+    await picker.locator(".font-order li span").first().click();
+    assert.equal(await control.getAttribute("aria-expanded"), "true");
+    await control.press("Escape");
+    const removeCalibri = picker.getByRole("button", { name: "Remove font Calibri" });
+    await removeCalibri.focus();
+    await removeCalibri.press("Enter");
+    assert.equal(await control.evaluate((element) => document.activeElement === element), true);
+    await control.press("Enter");
     let list = page.locator(`#${await control.getAttribute("aria-controls")}`);
     await list.getByText("Carlito", { exact: true }).click();
     await list.getByText("Times New Roman", { exact: true }).click();
+    await list.getByText("Calibri", { exact: true }).click();
     await control.press("Escape");
-    await control.locator("..").getByRole("button", { name: "Move Times New Roman up" }).click();
+    assert.deepEqual(await picker.locator(".font-order li span").allTextContents(),
+      ["Segoe UI", "Arial", "sans-serif", "Times New Roman", "Calibri"]);
     await save();
-    assert.equal((await call("GET")).print.fontFallbacks.Calibri, "Calibri, \"Segoe UI\", Arial, \"Times New Roman\", sans-serif");
+    assert.equal((await call("GET")).print.fontFallbacks.Calibri, "\"Segoe UI\", Arial, sans-serif, \"Times New Roman\", Calibri");
+    assert.deepEqual(await picker.locator(".font-order li span").allTextContents(),
+      ["Segoe UI", "Arial", "sans-serif", "Times New Roman", "Calibri"]);
+
+    await page.setViewportSize({ width: 650, height: 900 });
+    assert.equal(await picker.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      return [...element.querySelectorAll(".font-order li")].every((chip) => {
+        const rect = chip.getBoundingClientRect();
+        return rect.left >= bounds.left && rect.right <= bounds.right && rect.top >= bounds.top && rect.bottom <= bounds.bottom;
+      });
+    }), true);
 
     await call("PUT", { print: { ...original.print, fontFallbacks: { ...defaults, Calibri: "\"Custom, Font\", Calibri, serif" } } });
     await page.reload();
@@ -72,14 +94,12 @@ async function call(method, body) {
     await save();
     assert.equal((await call("GET")).print.fontFallbacks.Calibri, "\"Custom, Font\", Calibri, serif");
 
-    await control.click();
-    list = page.locator(`#${await control.getAttribute("aria-controls")}`);
-    for (const name of ["Custom, Font", "Calibri", "serif"]) await list.getByText(name, { exact: true }).click();
-    await control.press("Escape");
+    for (const name of ["Custom, Font", "Calibri", "serif"]) await picker.getByRole("button", { name: `Remove font ${name}` }).click();
+    assert.equal(await control.textContent(), "Choose fonts");
     await page.locator("#firm-save").click();
     assert.match(await page.locator("#firmForm .form-message").textContent(), /Choose at least one font/);
     assert.equal((await call("GET")).print.fontFallbacks.Calibri, "\"Custom, Font\", Calibri, serif");
-    console.log("PASS: default selections, ordered edits, custom comma-containing font, save/reload and empty-list validation.");
+    console.log("PASS: ordered chips, keyboard removal, reselection priority, narrow layout, custom font, save/reload and empty-list validation.");
   } finally {
     await browser.close();
     await call("PUT", { print: original.print });

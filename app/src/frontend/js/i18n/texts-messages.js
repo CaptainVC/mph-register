@@ -336,7 +336,7 @@ Object.assign(window.mphI18n.exact, {
   "Choose Letter or A4 paper.": "Letter या A4 Paper चुनें।",
   "A font list is too long.": "Font List बहुत लंबी है।",
   "Choose fonts": "Fonts चुनें",
-  "Fonts are tried from top to bottom.": "Fonts ऊपर से नीचे के क्रम में उपयोग होते हैं।",
+  "Fonts are tried in selection order, first to last. Remove and select a font again to move it to the end.": "Fonts चुने गए क्रम में, पहले से आख़िर तक उपयोग होते हैं। Font को आख़िर में ले जाने के लिए हटाकर फिर चुनें।",
   "Choose at least one font for each fallback list.": "हर Fallback List के लिए कम से कम एक Font चुनें।",
   "Choose light or dark.": "लाइट या डार्क चुनें।",
   "Choose English or Hindi.": "English या हिन्दी (Hinglish) चुनें।",
