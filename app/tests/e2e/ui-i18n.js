@@ -108,6 +108,7 @@ const BASE = process.env.MPH_BASE_URL || "http://127.0.0.1:5152";
     await page.locator('[data-view="masters"]').click();
     await page.locator("#menuToggle").click();
     await page.locator("#menuSettings").click();
+    await page.locator('#settingsNav a[href="#set-screens"]').click();
     const language = page.locator("#display-language");
     await language.waitFor();
     assert.equal(await (await dropdownOption(language, "hi")).textContent(), "हिन्दी (Hinglish)");
