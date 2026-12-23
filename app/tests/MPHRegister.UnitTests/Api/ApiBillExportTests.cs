@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using MPHRegister.Services.Exports.Bills;
 using MPHRegister.Services.Imports.Bills;
 using MPHRegister.UnitTests.TestSupport;
 
@@ -113,6 +114,21 @@ public sealed class ApiBillExportTests
         };
         var import = await app.PostAsync(new Uri("/api/billing/import", UriKind.Relative), importForm).Ok();
         Assert.Contains(import.GetProperty("errors").EnumerateArray(), e => e.GetString()!.StartsWith("Bill 26-27\\JOB\\279 is already in the app but differs", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Export_uses_the_app_party_colour_when_the_workbook_does_not_have_the_party()
+    {
+        using var factory = new ApiFactory();
+        using var app = await Ready(factory);
+        var id = (await SavedBill(app, 1)).GetProperty("id").GetInt64();
+        var workbook = BillWorkbookBuilder.Build([new DetailsParty("OTHER PARTY")]);
+        using var exportForm = Form(workbook, new { ids = new[] { id } });
+        using var response = await app.PostAsync(new Uri("/api/billing/excel/export", UriKind.Relative), exportForm);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var book = BillWorkbook.Open(await response.Content.ReadAsByteArrayAsync())!;
+        foreach (var row in new[] { 8, 9, 10, 11 })
+            Assert.True(book.Styles!.HasColor(book.Main, $"A{row}", "FF000080"));
     }
 
     [Fact]

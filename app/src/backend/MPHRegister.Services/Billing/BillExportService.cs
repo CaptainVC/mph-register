@@ -47,7 +47,7 @@ public sealed class BillExportService(IInvoiceRepository invoices, IBillExportRe
             var invoice = invoices.Get(id) ?? throw new NotFoundException($"Bill {id} was not found. Reopen Saved bills and try again.");
             return InvoiceMapper.ToDoc(invoice, invoices.Lines(id));
         }).ToList();
-        return BillExporter.Run(File.ReadAllBytes(filePath), fileName, docs, (request.Replace ?? []).ToHashSet(), config.Current.Colors);
+        return BillExporter.Run(File.ReadAllBytes(filePath), fileName, docs, (request.Replace ?? []).ToHashSet(), config.Current);
     }
 
     private static List<string> WhyNothing(BillExportPreview preview)

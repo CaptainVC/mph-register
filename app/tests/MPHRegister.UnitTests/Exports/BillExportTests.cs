@@ -318,9 +318,49 @@ public sealed class BillExportTests
     {
         var doc = Doc(1, 101, "EXP A", 10, Priced("F1", 10, 100));
         var bytes = Written(BillExporter.Run(BillWorkbookBuilder.Build([PartyA with { Color = "custom" }]), "bills.xlsm",
-            [doc], NoReplace, [new NamedColor { Name = "custom", Hex = "#123456" }]));
+            [doc], NoReplace, new AppConfig { Colors = [new NamedColor { Name = "custom", Hex = "#123456" }] }));
         var book = BillWorkbook.Open(bytes)!;
         Assert.True(book.Styles!.HasColor(book.Main, "A8", "FF123456"));
+    }
+
+    [Theory]
+    [InlineData("black", "FF000000")]
+    [InlineData("custom", "FF123456")]
+    [InlineData("#abcdef", "FFABCDEF")]
+    public void App_party_colour_overrides_workbook_even_when_party_is_missing(string color, string rgb)
+    {
+        var doc = Doc(1, 101, "NEW PARTY", 10, Priced("F1", 10, 100)) with { Party = " new   party " };
+        var config = new AppConfig
+        {
+            Parties = [new PartyConfig { Name = "New Party", Color = color }],
+            Colors = [new NamedColor { Name = "black", Hex = "#000000" }, new NamedColor { Name = "custom", Hex = "#123456" }],
+        };
+        var bytes = Written(BillExporter.Run(BillWorkbookBuilder.Build([PartyA]), "bills.xlsm", [doc], NoReplace, config));
+        var book = BillWorkbook.Open(bytes)!;
+        foreach (var row in new[] { 8, 9, 10, 11 })
+            Assert.True(book.Styles!.HasColor(book.Main, $"A{row}", rgb));
+        Assert.Empty(SheetBillComparer.Differences(ReadBack(bytes, doc.InvoiceNo!), doc));
+    }
+
+    [Fact]
+    public void Existing_bill_can_be_replaced_when_the_app_party_colour_changes()
+    {
+        var doc = Doc(1, 101, "EXP A", 10, Priced("F1", 10, 100));
+        var workbook = BillWorkbookBuilder.Build([PartyA with { Color = "red" }]);
+        var original = Written(Run(workbook, null, doc));
+        var config = new AppConfig
+        {
+            Parties = [new PartyConfig { Name = "EXP A", Color = "black" }],
+            Colors = [new NamedColor { Name = "black", Hex = "#000000" }],
+        };
+        var preview = BillExporter.Run(original, "bills.xlsm", [doc], NoReplace, config);
+        Assert.Equal(BillExportStatus.Different, Assert.Single(preview.Preview.Bills).Status);
+        Assert.Contains("Party font colour does not match the app's party colour.", preview.Preview.Bills[0].Differences);
+        var replaced = Written(BillExporter.Run(original, "bills.xlsm", [doc], new HashSet<long> { 1 }, config));
+        var book = BillWorkbook.Open(replaced)!;
+        foreach (var row in new[] { 8, 9, 10, 11 })
+            Assert.True(book.Styles!.HasColor(book.Main, $"A{row}", "FF000000"));
+        Assert.Equal(BillExportStatus.Same, Assert.Single(BillExporter.Run(replaced, "bills.xlsm", [doc], NoReplace, config).Preview.Bills).Status);
     }
 
     [Fact]

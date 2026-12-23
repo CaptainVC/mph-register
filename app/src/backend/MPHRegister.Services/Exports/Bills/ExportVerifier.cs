@@ -15,7 +15,7 @@ internal static class ExportVerifier
     private const int MaxReported = 8;
 
     public static List<string> Check(BillWorkbook before, BillSheet beforeBills, byte[] saved, IReadOnlyList<(BillSlot Slot, InvoiceDoc Doc)> written,
-        HashSet<string> changedOutside, IReadOnlyList<NamedColor>? colors = null)
+        HashSet<string> changedOutside, AppConfig? config = null)
     {
         var problems = new List<string>();
         var after = BillWorkbook.Open(saved);
@@ -48,7 +48,7 @@ internal static class ExportVerifier
         foreach (var (slot, doc) in written)
         {
             problems.AddRange(ExcelView(after, slot, doc).Select(d => $"{doc.InvoiceNo} as Excel will work it out — {d}"));
-            problems.AddRange(BillExporter.PresentationDifferences(after, slot, doc, colors, fit).Select(d => $"{doc.InvoiceNo} formatting — {d}"));
+            problems.AddRange(BillExporter.PresentationDifferences(after, slot, doc, config, fit).Select(d => $"{doc.InvoiceNo} formatting — {d}"));
             if (after.Cell(slot, BillSlot.TotalRow, Col.A).HasFormula && after.Cell(slot, BillSlot.TotalRow, Col.A).Text != RupeeWords.Format(doc.Total))
                 problems.Add($"{doc.InvoiceNo} amount in words does not match the invoice total.");
         }

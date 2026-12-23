@@ -25,7 +25,7 @@ internal static class BillExporter
 {
     private const int MaxLines = BillSheetReader.LineRows;
 
-    public static ExportResult Run(byte[] bytes, string fileName, IReadOnlyList<InvoiceDoc> docs, IReadOnlySet<long> replace, IReadOnlyList<NamedColor>? colors = null)
+    public static ExportResult Run(byte[] bytes, string fileName, IReadOnlyList<InvoiceDoc> docs, IReadOnlySet<long> replace, AppConfig? config = null)
     {
         ArgumentNullException.ThrowIfNull(bytes);
         ArgumentNullException.ThrowIfNull(docs);
@@ -51,7 +51,7 @@ internal static class BillExporter
         var numbers = book.Numbers();
 
         var fit = new BillTextFit(book);
-        var plans = ordered.Select(doc => Plan(book, doc, numbers, filled, original, replace, colors, fit)).ToList();
+        var plans = ordered.Select(doc => Plan(book, doc, numbers, filled, original, replace, config, fit)).ToList();
         var writing = plans.Where(p => p.Status is BillExportStatus.Write or BillExportStatus.Replace).OrderBy(p => p.Slot!.Value.Index).ToList();
         byte[]? content = null;
         var problems = new List<string>();
@@ -60,7 +60,7 @@ internal static class BillExporter
             var originalBook = BillWorkbook.Open(bytes)!;
             var changedOutside = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (notes.Count > 0) changedOutside.Add(new BillSlot(0).Ref(BillSlot.NumberRow, Col.F));
-            foreach (var plan in writing) WriteBill(book, plan, colors, fit);
+            foreach (var plan in writing) WriteBill(book, plan, config, fit);
             var written = writing.Select(p => p.Slot!.Value.Index).ToHashSet();
             foreach (var plan in writing)
             {
@@ -75,7 +75,7 @@ internal static class BillExporter
             book.Package.RemoveCalcChain();
             book.Package.RecalculateOnOpen();
             var saved = book.Package.Save();
-            problems.AddRange(ExportVerifier.Check(originalBook, original, saved, writing.Select(p => (p.Slot!.Value, p.Doc)).ToList(), changedOutside, colors));
+            problems.AddRange(ExportVerifier.Check(originalBook, original, saved, writing.Select(p => (p.Slot!.Value, p.Doc)).ToList(), changedOutside, config));
             if (problems.Count == 0) content = saved;
             else problems.Insert(0, "The filled workbook did not pass the checks, so it is not offered (please report this):");
         }
@@ -106,7 +106,7 @@ internal static class BillExporter
     }
 
     private static SlotPlan Plan(BillWorkbook book, InvoiceDoc doc, string?[] numbers, HashSet<int> filled, BillSheet original, IReadOnlySet<long> replace,
-        IReadOnlyList<NamedColor>? colors, BillTextFit fit)
+        AppConfig? config, BillTextFit fit)
     {
         var plan = new SlotPlan(doc);
         plan.Problems.AddRange(BillProblems(doc));
@@ -134,7 +134,7 @@ internal static class BillExporter
                 return plan;
             }
             plan.Differences.AddRange(SheetBillComparer.Differences(there, doc));
-            plan.Differences.AddRange(PresentationDifferences(book, slot, doc, colors, fit));
+            plan.Differences.AddRange(PresentationDifferences(book, slot, doc, config, fit));
             if (plan.Differences.Count == 0)
             {
                 plan.Status = BillExportStatus.Same;
@@ -187,7 +187,7 @@ internal static class BillExporter
 
     // ---------- Writing one bill ----------
 
-    private static void WriteBill(BillWorkbook book, SlotPlan plan, IReadOnlyList<NamedColor>? colors, BillTextFit fit)
+    private static void WriteBill(BillWorkbook book, SlotPlan plan, AppConfig? config, BillTextFit fit)
     {
         var slot = plan.Slot!.Value;
         var doc = plan.Doc;
@@ -201,7 +201,7 @@ internal static class BillExporter
         WriteLookup(book, plan, BillSlot.AddressRow, DetailsSheet.AddressColumn, doc.Address.Trim(), "Address", inDetails);
         WriteLookup(book, plan, BillSlot.StateRow, DetailsSheet.StateColumn, doc.State.Trim(), "State", inDetails);
         WriteLookup(book, plan, BillSlot.GstinRow, DetailsSheet.GstinColumn, doc.Gstin.Trim().Length == 0 ? string.Empty : $"GSTIN: {doc.Gstin.Trim()}", "GSTIN", inDetails);
-        var color = WorkbookStyles.PartyColor(details.ColorOf(party), colors);
+        var color = PartyColor(book, doc, config);
         foreach (var row in new[] { BillSlot.PartyRow, BillSlot.AddressRow, BillSlot.StateRow, BillSlot.GstinRow })
             book.Styles!.SetColor(main, slot.Ref(row, Col.A), color);
         WriteLines(book, plan, party, inDetails);
@@ -301,13 +301,21 @@ internal static class BillExporter
         }
     }
 
-    internal static List<string> PresentationDifferences(BillWorkbook book, BillSlot slot, InvoiceDoc doc, IReadOnlyList<NamedColor>? colors, BillTextFit? fit = null)
+    private static string PartyColor(BillWorkbook book, InvoiceDoc doc, AppConfig? config)
+    {
+        var party = config is null ? null : ConfigIndex.For(config).Party(doc.Party);
+        return WorkbookStyles.PartyColor(party?.Color ?? book.Details.ColorOf(doc.PartyName.Trim()), config?.Colors);
+    }
+
+    internal static List<string> PresentationDifferences(BillWorkbook book, BillSlot slot, InvoiceDoc doc, AppConfig? config, BillTextFit? fit = null)
     {
         var differences = new List<string>();
-        var color = WorkbookStyles.PartyColor(book.Details.ColorOf(doc.PartyName.Trim()), colors);
+        var color = PartyColor(book, doc, config);
         if (new[] { BillSlot.PartyRow, BillSlot.AddressRow, BillSlot.StateRow, BillSlot.GstinRow }
             .Any(row => !book.Styles!.HasColor(book.Main, slot.Ref(row, Col.A), color)))
-            differences.Add("Party font colour does not match the Details sheet.");
+            differences.Add(config is not null && ConfigIndex.For(config).Party(doc.Party) is not null
+                ? "Party font colour does not match the app's party colour."
+                : "Party font colour does not match the Details sheet.");
         var lines = BillLineLayout.ForWorkbook(doc.Lines);
         for (var i = 0; i < BillSheetReader.LineRows; i++)
         {
