@@ -17,7 +17,7 @@
   .notice-bar { padding: 6px 12px; font-size: 13.5px; }
 
   /* Register and Party-wise: one row of controls, labels beside their boxes; the year needs no label. */
-  .panel-top { gap: 7px; padding: 6px 8px; align-items: center; flex-wrap: nowrap; }
+  .panel-top { gap: 7px; padding: 6px 8px; align-items: center; flex-wrap: wrap; }
   .panel-top .field { flex-direction: row; align-items: center; gap: 6px; }
   .panel-top .field > label { font-size: 13px; white-space: nowrap; }
   .panel-top .field > label[for$="FinancialYear"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -73,7 +73,7 @@
   .send-bar button { height: 36px; }
 
   /* New entry: the same large boxes, dispatch on one line, Save beside it, and the last saved entries under the form. */
-  #view-entry.active { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+  #view-entry.active { display: flex; flex-direction: column; flex: 1 0 auto; }
   #view-entry > .card { max-width: none; }
   .entry-card { padding: 10px 14px 12px; }
   .entry-card > * + * { margin-top: 8px; }
@@ -99,7 +99,7 @@
   .d-stat { flex-direction: row; gap: 8px; min-width: 0; padding: 2px 10px; }
   .d-stat-label { font-size: 11px; }
   .d-stat b { font-size: 16px; }
-  .dispatch-body { align-items: flex-end; gap: 12px; flex-wrap: nowrap; }
+  .dispatch-body { align-items: flex-end; gap: 12px; flex-wrap: wrap; }
   .dispatch-list { flex-direction: row; align-items: flex-end; gap: 10px; }
   .dispatch-table th { padding-bottom: 0; font-size: 11.5px; }
   .dispatch-table td { padding-block: 2px; }
@@ -118,45 +118,27 @@
   /* Bills: the sub-tab already says "Make bills", so the dates keep only their boxes, on one line. */
   .subtab { height: 34px; font-size: 14.5px; }
   .bill-date-card { padding-block: 4px; padding-inline: 12px; align-items: center; justify-content: flex-start; }
-  .bill-intro { display: none; }
-  .bill-date-fields { display: flex; flex: 1 1 auto; flex-wrap: nowrap; justify-content: space-between; gap: 8px; }
-  .bill-date-fields .field { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 6px; }
-  .bill-date-fields label { font-size: 13px; white-space: nowrap; }
-  .bill-date-fields input, .bill-date-fields [data-dropdown] { height: 34px; font-size: 15px; }
-  .bill-date-fields input[data-picker=date] { width: 176px; }
-  .bill-date-fields input[data-picker=month] { width: 204px; }
-  .bill-date-fields [data-dropdown] { width: 136px; }
-  .bill-layout { grid-template-columns: 250px minmax(0, 1fr); gap: 8px; }
+  .bill-date-fields { flex: 1 1 auto; gap: 8px; }
+  .bill-date-fields .field { gap: 3px; }
+  .bill-date-fields input, .bill-date-fields [data-dropdown] { height: 36px; font-size: 15px; }
+  .bill-layout { gap: 8px; }
   .party-pick { padding: 8px; gap: 6px; }
   .party-pick-head h2 { font-size: 15.5px; }
   .party-pick #billParty { height: 34px; font-size: 15px; }
-  .party-pick-hint { display: none; }
-  .pick-list li + li { margin-top: 4px; }
-  button.party-choice { grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 5px 10px; min-height: 0; }
-  button.party-choice[aria-current="true"] { padding: 4px 9px; }
-  .party-choice .pick-name { grid-column: 1; font-size: 14px; }
-  .party-choice .pick-amount { grid-column: 2; grid-row: 1; font-size: 14px; text-align: right; }
-  .party-choice .pick-count { grid-column: 1 / -1; font-size: 12px; }
-  .party-choice .pick-selected { display: none; }
+  button.party-choice { gap: 2px 8px; padding: 7px 10px; }
   .candidate-tools { padding-block: 4px; padding-inline: 12px; }
   .candidate-tools h3 { font-size: 15px; }
-  .candidate-selection-tools button { height: 30px; }
+  .candidate-selection-tools button { height: 34px; }
   #candidateTable th { padding: 5px 6px; }
-  #candidateTable td { height: 34px; padding: 2px 6px; font-size: 15.5px; }
+  #candidateTable td { height: 38px; padding: 3px 6px; font-size: 15.5px; }
   .bill-action-dock { padding-block: 6px; padding-inline: 14px; }
   .bill-action-dock button { height: 38px; }
   #billSelectionSummary strong { font-size: 17.5px; }
 
-  /* Saved bills: one row of controls; Cancel selected and Undo appear once a bill is ticked. */
-  #bills-saved > .toolbar { flex-wrap: nowrap; gap: 8px; align-items: center; }
-  #bills-saved > .toolbar .field { flex-direction: row; align-items: center; gap: 6px; min-width: 0; }
-  #bills-saved > .toolbar .field label { font-size: 13px; white-space: nowrap; }
-  #bills-saved > .toolbar .field:first-child label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  #bills-saved > .toolbar .field [data-dropdown] { width: 130px; }
-  #bills-saved > .toolbar .grow { flex: 1 1 160px; }
-  #bills-saved > .toolbar :is(input, [data-dropdown], button) { height: 34px; font-size: 14px; padding-inline: 10px; }
-  #bills-saved > .toolbar button:disabled { display: none; }
-  #bills-saved > .toolbar .spacer { display: none; }
+  #bills-saved > .toolbar, #view-masters .toolbar { padding: 4px 10px; }
+  #bills-saved > .toolbar .field [data-dropdown] { width: 150px; }
+  #bills-saved > .toolbar .grow { flex: 1 1 200px; }
+  #bills-saved > .toolbar :is(input, [data-dropdown]) { height: 34px; font-size: 15px; }
   #savedTotals { font-size: 13.5px; }
   #invoiceTable td { padding-block: 3px; }
 
@@ -165,11 +147,11 @@
   .drawer-head h2 { font-size: 17px; }
   .drawer-head .sub { font-size: 13px; margin-top: 0; }
   .drawer-body { padding: 10px 18px 14px; gap: 10px; }
-  .drawer-body .section-head h3 { font-size: 12px; }
+  .drawer-body .section { padding: 12px 14px; gap: 10px; }
   .drawer-body .fields { gap: 6px 12px; }
   .drawer-body .field { gap: 2px; }
   .drawer-body .field > label { font-size: 13px; }
-  .drawer-body input, .drawer-body [data-dropdown] { height: 34px; }
+  .drawer-body input:not([type=checkbox], [type=radio], [type=file]), .drawer-body [data-dropdown] { height: 36px; }
   table.bill-grid td { padding: 1px 4px; }
   table.bill-grid input { height: 30px; }
   table.bill-grid th { padding: 4px; }
@@ -179,7 +161,24 @@
   /* Masters and other toolbars. */
   .toolbar { gap: 8px; }
   .toolbar .field { flex-direction: row; align-items: center; gap: 6px; }
-  .toolbar input, .toolbar [data-dropdown] { height: 34px; }
+  .toolbar input:not([type=checkbox]), .toolbar [data-dropdown] { height: 36px; }
   .toolbar label.check { white-space: nowrap; }
+}
+
+@media (max-height: 820px) and (max-width: 1100px) {
+  #entryForm > .entry-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  #saveButton { height: 42px; }
+  .dispatch-list { flex-wrap: wrap; }
+  .totals-strip { flex-wrap: wrap; }
+}
+
+@media (max-height: 820px) and (min-width: 1240px) {
+  .bill-date-fields { display: flex; justify-content: space-between; }
+  .bill-date-fields .field { flex: 1 1 auto; flex-direction: row; align-items: center; gap: 6px; min-width: min-content; }
+  .bill-date-fields label { font-size: 13px; white-space: nowrap; }
+  .bill-date-fields input[data-picker=date] { min-width: 135px; }
+  .bill-date-fields input[data-picker=month] { min-width: 170px; }
+  .bill-date-fields [data-dropdown] { min-width: 122px; }
+  .bill-date-fields :is(input, [data-dropdown]) { flex: 1 1 0; }
 }
 

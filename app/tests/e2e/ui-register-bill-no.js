@@ -49,7 +49,7 @@ async function seed() {
     await page.clock.install({ time: new Date("2026-11-21T12:00:00") });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(BASE);
+    await require("./full-workspace")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
 
     await page.locator('[data-view="register"]').click();
@@ -85,7 +85,7 @@ async function seed() {
     await page.locator('.subtab[data-sub="saved"]').click();
     await page.locator("#savedSearch").fill("no such bill");
     await page.locator("#savedSearch").dispatchEvent("input");
-    await page.locator('[data-view="register"]').click();
+    await page.locator('[data-view="inward"]').click();
     await rows.nth(2).waitFor();
     await billCell(0).locator("a").click();
     await page.locator("#bills-saved.active").waitFor();

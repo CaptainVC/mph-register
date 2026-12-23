@@ -31,7 +31,7 @@ async function expectRows(page, view, ids) {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.route(/\/api\/(?:entries|partywise)(?:\?|$)/, (route) => route.fulfill({ json: entries }));
     await page.route("**/api/months", (route) => route.fulfill({ json: [{ month: "2026-10", entries: 6 }] }));
-    await page.goto(BASE);
+    await require("./full-workspace")(page, BASE);
     await page.waitForFunction(() => document.activeElement.id === "party");
 
     const filters = (view) => page.locator(`#${view}Filters`);

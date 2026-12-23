@@ -49,9 +49,12 @@ const READ_ONLY_POSTS = /^\/api\/(billing\/(count|compute|build|numbers|excel\/p
 
 async function api(path, options = {}) {
   const init = { ...options, headers: { ...(options.headers || {}) } };
+  // A menu preference cannot invalidate the user's open draft or the cached entries it came from.
+  const displayOnly = path === "/api/settings" && init.json?.display && Object.keys(init.json).length === 1;
+  const changesData = init.method && init.method !== "GET" && !READ_ONLY_POSTS.test(path) && !displayOnly;
   if (init.method && init.method !== "GET") {
     init.headers["X-MPH-Request"] = "1";
-    if (!READ_ONLY_POSTS.test(path)) state.writes++;
+    if (changesData) state.writes++;
   }
   if (init.json !== undefined) {
     init.headers["Content-Type"] = "application/json";
@@ -67,7 +70,7 @@ async function api(path, options = {}) {
     error.errors = errors;
     throw error;
   }
-  if (init.method && init.method !== "GET" && !READ_ONLY_POSTS.test(path) && /^\/api\/(masters|settings)(\/|\?|$)/.test(path)) {
+  if (changesData && /^\/api\/(masters|settings)(\/|\?|$)/.test(path)) {
     state.entriesCache.clear();
   }
   return body;

@@ -38,7 +38,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   page.on("response", (r) => r.status() >= 400 && bad.push(`${r.status()} ${r.request().method()} ${r.url().replace(BASE, "")}`));
   page.on("dialog", (d) => { consoleErrors.push(`unexpected browser dialog: ${d.message()}`); d.dismiss(); });
 
-  await page.goto(BASE);
+  await require("./full-workspace")(page, BASE);
   await page.waitForFunction(() => document.getElementById("inwardNo").value !== "");
 
   // ---------- Masters: parties ----------
@@ -46,7 +46,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   await page.waitForFunction(() => document.querySelectorAll("#partyMasterTable tbody tr").length > 0);
   check("party list shows active parties", (await page.textContent("#partyMasterCount")).includes("of 158 parties"), await page.textContent("#partyMasterCount"));
   await page.check("#onlyPartyProblems");
-  const problemRows = await page.$$eval("#partyMasterTable tbody tr td:first-child", (t) => t.map((x) => x.textContent));
+  const problemRows = await page.$$eval("#partyMasterTable tbody tr .party-name strong", (t) => t.map((x) => x.textContent));
   check("problem filter shows the party with a bad GSTIN", problemRows.includes(P.badGstinParty), problemRows.slice(0, 8).join(","));
   await page.uncheck("#onlyPartyProblems");
   await page.fill("#partySearch", firstWord(P.styledParty));
@@ -108,8 +108,8 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   await chooseDropdown(page.locator("#rateTable .rate-finish").last(), "SGZ");
   await page.locator("#rateTable .rate-value").last().fill("90");
   await saveParty();
-  await page.click("#pf-toggle");
-  await page.waitForFunction(() => document.querySelector("#pf-toggle") && document.querySelector("#pf-toggle").textContent === "Mark active");
+  await page.uncheck("#pf-active");
+  await saveParty();
   check("add party, give it a rate, then mark inactive", true);
   await closeWindow();
   await page.check("#showInactiveParties");
@@ -213,7 +213,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
 
   // ---------- Bills: make ----------
   await page.click(".tab[data-view=bills]");
-  check("Bills starts with a clear empty state and a disabled action", (await page.textContent("#candidateHead")).includes("Who are you billing?") && await page.isDisabled("#makeBills"));
+  check("Bills starts with an overview and no premature review action", await page.isVisible("#openSavedList") && !(await page.isVisible("#makeBills")));
   await page.fill("#billMonth", "2026-10");
   await page.dispatchEvent("#billMonth", "change");
   await page.waitForFunction(() => document.querySelectorAll("#toBillList li").length > 5);
@@ -379,7 +379,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   check("cancel latest bill removes it and frees its number", (await page.textContent("#toasts")).includes("Next bill number: 280"));
 
   // Register shows bill number
-  await page.click(".tab[data-view=register]");
+  await page.click(".tab[data-view=inward]");
   // The Register Month is a multi-select: only tick October if an earlier step has not already.
   if (!(await page.locator("#registerViewMonth").evaluate((control) => control.values)).includes("2026-10")) await chooseDropdown(page.locator("#registerViewMonth"), "2026-10");
   await page.waitForFunction(() => document.getElementById("registerCount").textContent.startsWith("985"));
@@ -467,7 +467,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
 
   // One switch hides both Excel imports.
   await page.evaluate(async () => { const s = await api("/api/settings"); await api("/api/settings", { method: "PUT", json: { display: { ...s.display, showExcelImport: false } } }); });
-  await page.click(".tab[data-view=register]");
+  await page.click(".tab[data-view=inward]");
   const hidden = await page.waitForFunction(() => document.querySelector(".tab[data-view=import]").classList.contains("hidden"), null, { timeout: 5000 }).then(() => true, () => false);
   check("hiding the Excel import screens hides the Import Excel tab", hidden);
 

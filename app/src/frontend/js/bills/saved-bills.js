@@ -20,15 +20,15 @@ async function downloadPdf(ids, button) {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    button.textContent = "PDF saved ✓";
+    toast("PDF saved ✓");
   } catch (error) {
-    button.textContent = label;
     await showAlert({
       title: "Could not save PDF",
       message: error.message,
       tone: "danger",
     });
   } finally {
+    button.textContent = label;
     button.disabled = false;
   }
 }
@@ -94,7 +94,9 @@ function renderInvoices() {
   const list = shownInvoices();
   const picked = billsState.selectedInvoices;
   const all = el("input", { type: "checkbox", id: "savedAll", "aria-label": "Select every shown bill" });
+  all.disabled = !list.length;
   all.checked = list.length > 0 && list.every((i) => picked.has(i.id));
+  all.indeterminate = !all.checked && list.some((i) => picked.has(i.id));
   all.addEventListener("change", () => {
     for (const i of list) all.checked ? picked.add(i.id) : picked.delete(i.id);
     renderInvoices();
@@ -108,11 +110,13 @@ function renderInvoices() {
       box.checked ? picked.add(i.id) : picked.delete(i.id);
       tr.classList.toggle("bill-row-selected", box.checked);
       all.checked = list.every((b) => picked.has(b.id));
-      updateSavedSelection();
+      all.indeterminate = !all.checked && list.some((b) => picked.has(b.id));
+      updateSavedSelection(list);
     });
     const tr = el("tr", { class: [i.status === "cancelled" ? "inactive" : "", i.id === billsState.openInvoice?.id ? "selected" : "", picked.has(i.id) ? "bill-row-selected" : ""].join(" ").trim(), "data-id": String(i.id) }, [
       el("td", { class: "pick" }, [box]),
-      el("td", { class: "inward", text: i.invoiceNo }), el("td", { text: dotDate(i.billDate) }), el("td", { class: "left", text: i.partyName }),
+      el("td", { class: "inward" }, [el("button", { type: "button", class: "link", text: i.invoiceNo })]),
+      el("td", { text: dotDate(i.billDate) }), el("td", { class: "left wrap", text: i.partyName }),
       el("td", { text: i.finishes }), el("td", { class: "num", text: num(i.than) }), el("td", { class: "money", text: rupees(i.total) }),
       el("td", { class: "num", text: num(i.entries) }), el("td", { text: i.status === "cancelled" ? "CANCELLED" : "Saved" }),
       el("td", { text: i.source === "excel" ? "Excel" : "App" }),
@@ -123,10 +127,10 @@ function renderInvoices() {
   }));
   $("invoiceTable").replaceChildren(head, body);
   setTableEmpty($("invoiceTable"), list.length ? "" : "No bills match the selected period and search.");
-  updateSavedSelection();
   const live = list.filter((i) => i.status !== "cancelled");
+  updateSavedSelection(list);
   $("savedCount").textContent = `${num(list.length)} bills`;
-  $("savedTotals").replaceChildren(el("span", {}, ["Bills: ", el("b", { text: num(live.length) })]),
+  $("savedTotals").replaceChildren(...(live.length === list.length ? [] : [el("span", {}, ["Bills: ", el("b", { text: num(live.length) })])]),
     el("span", {}, ["THAN: ", el("b", { text: num(live.reduce((s, i) => s + i.than, 0)) })]),
     el("span", {}, ["Total: ", el("b", { text: rupees(live.reduce((s, i) => s + i.total, 0)) })]));
 }
@@ -152,11 +156,20 @@ function cancelPlan(liveBills) {
   return { release, markCancelled };
 }
 
-function updateSavedSelection() {
+function outputBills() {
+  return (billsState.selectedInvoices.size ? selectedBills() : shownInvoices()).filter((i) => i.status !== "cancelled");
+}
+
+function updateSavedSelection(list = shownInvoices()) {
   const bills = selectedBills();
   const live = bills.filter((i) => i.status !== "cancelled");
+  const canOutput = bills.length ? live.length > 0 : list.some((i) => i.status !== "cancelled");
+  const outside = bills.length - list.filter((i) => billsState.selectedInvoices.has(i.id)).length;
+  $("clearSaved").classList.toggle("hidden", !bills.length);
   $("cancelSelected").disabled = live.length === 0;
   $("savedSelection").textContent = bills.length ? `${num(bills.length)} selected` : "";
+  $("savedScope").textContent = outside ? "Includes bills outside this filter" : bills.length ? "Selected bills only" : "All shown bills";
+  for (const id of ["printShown", "excelShown", "pdfShown"]) $(id).disabled = !canOutput || $(id).ariaBusy === "true";
 }
 
 function releaseNote(bills) {
@@ -270,9 +283,20 @@ $("savedSearch").addEventListener("input", () => {
   if (billsState.invoices.length < SEARCH_DELAY_FROM_ROWS) renderInvoices();
   else savedSearchTimer = setTimeout(renderInvoices, 150);
 });
-$("excelShown").addEventListener("click", () => openExcelExport(shownInvoices().filter((i) => i.status !== "cancelled")));
+$("clearSaved").addEventListener("click", () => {
+  billsState.selectedInvoices.clear();
+  renderInvoices();
+});
+$("pdfShown").addEventListener("click", async () => {
+  const button = $("pdfShown");
+  button.ariaBusy = "true";
+  await downloadPdf(outputBills().map((i) => i.id), button);
+  button.ariaBusy = "false";
+  updateSavedSelection();
+});
+$("excelShown").addEventListener("click", () => openExcelExport(outputBills()));
 $("printShown").addEventListener("click", () => {
-  const ids = shownInvoices().filter((i) => i.status !== "cancelled").map((i) => i.id);
+  const ids = outputBills().map((i) => i.id);
   if (ids.length) openPrint(ids.join(","));
 });
 

@@ -29,7 +29,7 @@ const entries = rows.map(([inwardNo, party, designNo, lotNo, finish, gatePass]) 
     page.on("pageerror", (error) => errors.push(error.message));
     await page.route(/\/api\/(?:entries|partywise)(?:\?|$)/, (route) => route.fulfill({ json: entries }));
     await page.route("**/api/months", (route) => route.fulfill({ json: [{ month: "2026-10", entries: entries.length }] }));
-    await page.goto(BASE);
+    await require("./full-workspace")(page, BASE);
     await page.waitForFunction(() => document.activeElement.id === "party");
     await page.locator('[data-view="register"]').click();
     await page.waitForFunction((n) => document.querySelectorAll("#registerTable tbody tr").length === n, entries.length);

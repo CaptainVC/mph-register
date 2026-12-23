@@ -50,7 +50,7 @@ const invoice = (id, allowed) => ({
     await page.goto(BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.locator('[data-view="bills"]').click();
-    await page.locator('#view-bills [data-sub="saved"]').click();
+    await page.locator('[data-view="saved"]').click();
 
     // Only one Cancel button exists (no separate Undo button).
     await page.locator('#invoiceTable tr[data-id="2"]').click();
@@ -98,11 +98,11 @@ const invoice = (id, allowed) => ({
 
     // Imported bills have a separate release action, including after normal cancellation.
     invoices.push({ ...invoice(3, true), source: "excel" });
-    await page.locator('#view-bills [data-sub="saved"]').click();
+    await page.locator('[data-view="saved"]').click();
     await page.reload();
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.locator('[data-view="bills"]').click();
-    await page.locator('#view-bills [data-sub="saved"]').click();
+    await page.locator('[data-view="saved"]').click();
     await page.locator('#invoiceTable tr[data-id="3"]').click();
     await page.locator("#ie-release-import").click();
     const detail = await page.locator("#appDialogBody").textContent();

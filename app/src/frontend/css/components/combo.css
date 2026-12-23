@@ -6,6 +6,7 @@
   text-align: start; font-family: var(--font-ui); font-weight: 400; white-space: normal;
 }
 .combo-list li {
+
   padding: 7px 10px; font-size: 14.5px; border-radius: 6px; color: var(--text); cursor: pointer; overflow-wrap: anywhere;
   transition: background-color .1s, color .1s;
 }

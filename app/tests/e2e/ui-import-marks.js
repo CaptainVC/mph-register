@@ -52,9 +52,8 @@ async function shownRows(page) {
       route.fulfill({ json: report(commit) });
     });
     await page.goto(BASE);
-    await page.waitForFunction(() => document.activeElement.id === "party");
-
-    await page.locator('[data-view="import"]').click();
+    await page.locator("#importForBilling").click();
+    assert.equal(await page.locator("#view-import .subtab:visible").count(), 0);
     await page.locator("#importFile").setInputFiles({ name: FILE, mimeType: "application/octet-stream", buffer: Buffer.from("test workbook") });
     await page.locator("#previewImport").click();
     await page.locator("#importAddedTitle").waitFor();
@@ -90,10 +89,18 @@ async function shownRows(page) {
     await page.locator("#importAddedTitle").waitFor();
 
     await page.locator("#runImport").click();
-    await page.locator("#showImportUpdated").waitFor();
+    await page.locator("#importResult .report-actions button:visible").waitFor();
+    assert.equal(await page.locator("#showImportUpdated").isVisible(), false);
     assert.deepEqual(commits, [false, false, true]);
     assert.equal(await page.locator("#importResult h2").textContent(), "Updated ✓");
 
+    await page.locator("#importResult .report-actions button:visible").click();
+    await page.locator("#bills-make").waitFor();
+    assert.equal(await page.locator("#billMonth").evaluate((node) => node.value), "2026-11");
+    await page.locator("#menuToggle").click();
+    await page.locator('#workspaceSwitch [data-workspace="full"]').click();
+    await page.locator('.tab[data-view="inward"]').waitFor();
+    await page.locator('[data-view="import"]').click();
     await page.locator("#showImportUpdated").click();
     await page.waitForFunction(() => document.querySelector("#view-register.active") && document.querySelectorAll("#registerTable tbody tr").length === 1);
     assert.equal(await page.locator("#registerViewMonth").evaluate((control) => control.value), "2026-11");
@@ -122,6 +129,24 @@ async function shownRows(page) {
       && document.querySelector("#registerTable tbody tr td").textContent === "9");
     assert.match(await page.locator("#registerTable tbody tr").getAttribute("title"), /^Updated by the import of .+ \(Nov 2026\) on .+: LOT N\. filled in \(L9\)$/);
 
+    await page.reload();
+    await page.locator("#view-register.active").waitFor();
+    assert.deepEqual(await page.locator("#inwardTabs button:visible").allTextContents(), ["Register", "Party-wise"]);
+    await page.locator('#inwardTabs [data-view="partywise"]').click();
+    assert.ok(await page.locator('.tab[data-view="inward"].active').isVisible());
+    await page.locator("#menuToggle").click();
+    await page.locator("#menuSettings").click();
+    await page.locator("#feature-new-entry").check();
+    await page.locator("#firm-save").click();
+    await page.locator('#inwardTabs [data-view="entry"]:not(.hidden)').waitFor({ state: "attached" });
+    await page.locator('.tab[data-view="inward"]').click();
+    await page.locator('#inwardTabs [data-view="entry"]').click();
+    await page.locator("#view-entry.active").waitFor();
+    await page.locator("#menuToggle").click();
+    await page.locator('#workspaceSwitch [data-workspace="billing"]').click();
+    await page.locator("#bills-make").waitFor();
+    assert.equal(await page.locator('.tab[data-view="inward"]').isVisible(), false);
+    assert.equal(await page.locator("#inwardTabs").isVisible(), false);
     assert.deepEqual(errors, []);
     console.log("PASS ui-import-marks: report lists new and updated entries; Register Last import filters find them");
   } finally {

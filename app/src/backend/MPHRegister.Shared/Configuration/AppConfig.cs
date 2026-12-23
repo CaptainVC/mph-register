@@ -200,6 +200,12 @@ public sealed record DisplaySettings
 
     public UiLanguage Language { get; init; } = UiLanguage.En;
 
+    /// <summary>Include register work and historical imports alongside billing, without changing individual feature choices.</summary>
+    public bool FullWorkspace { get; init; }
+
+    /// <summary>Offer manual creation under Inward. Existing entries can still be corrected from the register.</summary>
+    public bool ShowNewEntry { get; init; }
+
     /// <summary>Show the Excel import screens (only needed while old workbooks are being brought in).</summary>
     public bool ShowExcelImport { get; init; } = true;
 

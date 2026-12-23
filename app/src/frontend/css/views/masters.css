@@ -1,8 +1,27 @@
 /* ---------- Masters & Settings (shadcn ui-sdk-nova) ---------- */
 .split { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr); gap: 14px; min-height: 0; flex: 1 1 0; }
-.split > .col { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.split > .col { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
+.master-status { display: inline-block; border-radius: 20px; padding: 3px 10px; font-weight: 600; }
+#view-masters .toolbar, #bills-saved > .toolbar {
+  padding: 10px 12px; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
+}
+#view-masters .toolbar .field, #bills-saved > .toolbar .field { flex-direction: row; align-items: center; gap: 8px; }
+#view-masters .toolbar label, #bills-saved > .toolbar label { white-space: nowrap; }
+#view-masters .toolbar .grow { max-width: 560px; }
+#view-masters table.register td.left { white-space: normal; overflow-wrap: anywhere; max-width: 300px; }
+#partyMasterTable td.wrap { min-width: 112px; }
+#partyMasterTable td.party-name { min-width: 162px; }
+#partyMasterTable .party-location { display: block; font-size: 14px; color: var(--muted); font-weight: 400; }
+#partyMasterTable :is(th, td):is(:first-child, :nth-child(4), :nth-child(8)) { text-align: left; }
+#partyMasterTable td:nth-child(4) { min-width: 130px; }
+#partyMasterTable td { padding-block: 8px; }
+#partyForm { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.party-shortcuts { display: flex; gap: 8px; overflow-x: auto; padding: 8px 18px; border-bottom: 1px solid var(--line); }
+#partyForm .drawer-body { scroll-padding-top: 10px; }
+#partyForm .section-head h3:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#view-masters table.register tbody tr { height: 40px; }
 @media (max-width: 960px) {
-  .split { grid-template-columns: minmax(0, 1fr); }
+  .split { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(280px, 1fr); overflow: auto; }
 }
 .party-name, .finish-name { font-weight: 600; }
 .sister-list { display: flex; flex-direction: column; gap: 2px; max-height: 50vh; overflow-y: auto; margin: 8px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel-2); }
@@ -11,7 +30,7 @@
 .style-party-list li { padding: 8px 12px; overflow-wrap: anywhere; }
 .style-party-list li + li { border-top: 1px solid var(--line-soft); }
 .map-table td { padding: 4px 6px 4px 0; }
-.map-table [data-dropdown] { min-width: 185px; }
+.map-table [data-dropdown] { min-width: 130px; }
 .signature-preview { height: 60px; width: auto; padding: 4px; border: 1px dashed var(--input-border); border-radius: var(--radius-sm); background: #fff; object-fit: contain; }
 .config-path { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 13.5px; word-break: break-all; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 9px 12px; color: var(--heading); }
 
@@ -24,7 +43,7 @@
 }
 .settings-nav a:hover { background: var(--panel-2); color: var(--heading); }
 .settings-nav a.active { background: var(--panel); color: var(--heading); font-weight: 600; box-shadow: var(--shadow-xs); outline: 1px solid var(--line); }
-#firmForm { display: grid; gap: 16px; }
+#firmForm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 #firmForm .card h2 { margin-bottom: 2px; }
 .save-bar {
   position: sticky; bottom: 0; z-index: 3; display: flex; gap: 12px; align-items: center; padding: 12px 16px;

@@ -38,7 +38,7 @@ const invoice = (id, month, extra = {}) => ({
     await page.route("**/api/info", async (route) => {
       const resp = await route.fetch();
       const json = await resp.json();
-      return route.fulfill({ json: { ...json, showAawak: true, showDashboard: true } });
+      return route.fulfill({ json: { ...json, fullWorkspace: true, showNewEntry: true, showAawak: true, showDashboard: true } });
     });
     await page.route("**/api/months", (route) => {
       const months = [...new Set(entries.map((e) => e.registerMonth))].sort().reverse();
@@ -186,6 +186,7 @@ const invoice = (id, month, extra = {}) => ({
     await chooseDropdown(page.locator("#savedFinancialYear"), "2023");
     await invoiceRows([8]);
     invoices.push(invoice(9, "2022-04"));
+    await page.locator('[data-view="inward"]').click();
     await page.locator('[data-view="entry"]').click();
     await page.locator('[data-view="bills"]').click();
     await waitForDropdownValues(page.locator("#savedFinancialYear"), (options) => options.includes("2022"));
@@ -272,6 +273,7 @@ const invoice = (id, month, extra = {}) => ({
         ["partywise", "", "partyFinancialYear"], ["bills", "saved", "savedFinancialYear"],
         ["bills", "make", "billFinancialYear"], ["import", "", "importFinancialYear"],
       ]) {
+        if (view === "partywise") await page.locator('[data-view="inward"]').click();
         await page.locator(`[data-view="${view}"]`).click();
         if (sub) await page.locator(`.subtabs[data-group="bills"] [data-sub="${sub}"]`).click();
         await page.waitForLoadState("networkidle");

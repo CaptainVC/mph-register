@@ -62,7 +62,6 @@ function openPartyForm(party) {
   Object.entries(p.billAs || {}).forEach(([a, b]) => addMapRow(a, b));
 
   const save = el("button", { type: "submit", id: "pf-save", text: party ? "Save changes" : "Add party" });
-  const toggle = party ? el("button", { type: "button", class: "secondary", id: "pf-toggle", text: p.active ? "Mark inactive" : "Mark active" }) : "";
   const close = el("button", { type: "button", class: "ghost", text: "Close", onclick: () => closeDrawer($("partyDrawer")) });
   const rates = ratesSection(p, form);
 
@@ -73,31 +72,43 @@ function openPartyForm(party) {
     body: [
       section("Party", [
         fieldsGrid([
-          field("Party name", name, "", "span-2"),
-          field("Address", address), field("State", stateInput),
-          field("GSTIN", el("div", { class: "field" }, [gstin, gstinHint])), field("Discount %", discount, "Taken off the gross of every bill"),
-          field("Name colour", color.node),
-          field("Sister-firm group", sisterGroup, sisters.length ? `Same group: ${sisters.join(", ")}` : "Choose any member of this group as the bill recipient. Excel bill imports also use this group to link entries.", "span-2"),
+          field("Party name", name), activeField(active, "Active (shows in lists)"),
+          field("Address", address, "", "span-2"),
+          field("State", stateInput), field("GSTIN", el("div", { class: "field" }, [gstin, gstinHint])),
         ]),
-        el("div", { class: "checks" }, [checkbox(active, "Active (shows in lists)")]),
       ]),
       section("Bills", [
-        fieldsGrid([field("Billing style", style, "", "span-2")]),
-        styleText,
         el("div", { class: "checks" }, [
           checkbox(noBill, "No bill needed (this party is never billed)"),
           checkbox(beforeDispatch, "Bill before dispatch (tick entries not sent yet)"),
         ]),
+        fieldsGrid([
+          field("Discount %", discount, "Taken off the gross of every bill"),
+          field("Name colour", color.node),
+          field("Billing style", style, "", "span-2"),
+        ]),
+        styleText,
+        field("Sister-firm group", sisterGroup, sisters.length ? `Same group: ${sisters.join(", ")}` : "Choose any member of this group as the bill recipient. Excel bill imports also use this group to link entries."),
       ]),
+      rates.node,
       section("Bill a finish under another finish name", [
         el("p", { class: "muted", text: "Example: SGZ billed as SGJ. Leave empty when the bill uses the inward finish." }),
         el("table", { class: "map-table" }, [mapRows]),
         el("div", {}, [el("button", { type: "button", class: "secondary small", text: "+ Add bill-as finish", onclick: () => { addMapRow(); form.dataset.dirty = "1"; } })]),
       ]),
-      rates.node,
     ],
-    actions: [save, toggle, close],
+    actions: [save, close],
   });
+  const shortcuts = el("div", { class: "party-shortcuts" }, [...form.querySelectorAll(".drawer-body > .section")].map((target) => {
+    const heading = target.querySelector("h3");
+    heading.tabIndex = -1;
+    const text = target === rates.node ? "Rates" : target.contains(mapRows) ? "Bill as" : heading.textContent;
+    return el("button", { type: "button", class: "secondary small", text, onclick: () => {
+      target.scrollIntoView({ block: "start" });
+      heading.focus({ preventScroll: true });
+    } });
+  }));
+  form.querySelector(".drawer-head").after(shortcuts);
   form.onsubmit = async (event) => {
     event.preventDefault();
     const billAs = {};
@@ -137,7 +148,6 @@ function openPartyForm(party) {
       save.disabled = false;
     }
   };
-  if (toggle) toggle.addEventListener("click", () => { active.checked = !active.checked; form.requestSubmit(); });
   openDrawer($("partyDrawer"), name);
 }
 

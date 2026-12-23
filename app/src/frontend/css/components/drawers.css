@@ -51,21 +51,34 @@ dialog.drawer.side-menu { --drawer-w: 360px; }
 .side-menu-title { font-size: 15px; font-weight: 600; color: var(--heading); }
 .side-menu-desc { font-size: 13px; font-weight: 400; color: var(--muted); line-height: 1.35; }
 .side-menu-arrow { display: inline-flex; color: var(--muted); flex: none; }
-.feature-list { display: grid; gap: 8px; }
+.feature-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; }
 .feature-item { display: flex; flex-direction: column; gap: 2px; padding: 11px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel-2); }
 .feature-item .check { font-weight: 600; }
 .feature-item .hint { padding-left: 26px; }
-.drawer-form { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; margin: 0; }
+.drawer-form { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; margin: 0; }
 .drawer-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px 16px 22px; border-bottom: 1px solid var(--line); }
-.drawer-head h2 { flex: 1; font-size: 19px; font-weight: 600; letter-spacing: -.015em; }
+.drawer-head h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 19px; font-weight: 600; letter-spacing: -.015em; }
 .drawer-head .sub { font-size: 14px; color: var(--muted); font-weight: 400; display: block; margin-top: 2px; letter-spacing: 0; }
-.drawer-body { overflow: auto; padding: 20px 22px 26px; display: grid; gap: 20px; align-content: start; }
+.drawer-body { overflow: auto; padding: 20px 22px 26px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; background: var(--bg); }
 .drawer-foot { display: flex; align-items: center; gap: 10px; padding: 13px 22px; border-top: 1px solid var(--line); background: var(--panel-2); flex-wrap: wrap; }
-.drawer-foot .form-message { flex: 1 1 200px; font-size: 14.5px; }
-.section { display: grid; gap: 14px; }
-.section + .section { border-top: 1px solid var(--line-soft); padding-top: 20px; }
+.drawer-foot .message { flex: 1 1 200px; font-size: 14.5px; max-height: 20vh; overflow: auto; overflow-wrap: anywhere; }
+.drawer-foot .message:empty { display: none; }
+.drawer-foot button.ghost { margin-left: auto; }
+.drawer-foot button.danger { margin-left: auto; }
+.drawer-foot button.danger ~ button.ghost { margin-left: 0; }
+.drawer-body .section {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
+}
+.drawer-body .section-head h3 { color: var(--primary); text-transform: none; font-size: 17px; letter-spacing: 0; }
+.drawer-head, .drawer-foot { max-height: 30vh; overflow: auto; }
+.drawer-body :is(.map-table, .mini) { max-width: 100%; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .section-head .muted { font-size: 13.5px; }
+@media (max-width: 600px) {
+  .drawer-body .section { padding: 10px; overflow: auto; }
+  .drawer-foot button, .modal-foot button { white-space: normal; height: auto; min-height: 36px; }
+}
 
 /* ---------- Modal confirmation and notice dialogs (shadcn ui-sdk-nova AlertDialog) ---------- */
 dialog.modal {

@@ -123,8 +123,8 @@
 
     // Bills — Make & Drafts & Saved
     [/^([\d,]+) of ([\d,]+) entries selected$/, (_, n, all) => `${all} में से ${n} Entries चुनी गईं`],
-    [/^([\d,]+) entries to bill$/, (_, n) => `${n} Entries का बिल बाकी है`],
-    [/^([\d,]+) entries · ([\d,]+) not sent$/, (_, n, unsent) => `${n} Entries · ${unsent} नहीं भेजीं`],
+    [/^([\d,]+) (entry|entries) to bill$/, (_, n, kind) => `${n} ${kind === "entry" ? "Entry" : "Entries"} का बिल बाकी है`],
+    [/^([\d,]+) (entry|entries) · ([\d,]+) not sent$/, (_, n, kind, unsent) => `${n} ${kind === "entry" ? "Entry" : "Entries"} · ${unsent} नहीं भेजीं`],
     [/^([\d,]+) THAN$/, (_, n) => `${n} थान`],
     [/^Select inward entry (\d+)$/, (_, n) => `आवक Entry ${n} चुनें`],
     [/^Bill as (.+)$/, (_, finish) => `बिल फ़िनिश ${finish}`],
@@ -141,6 +141,8 @@
     [/^Check before billing: (.+)\. Fix in Masters → Parties\.$/, (_, probs) => `बिल बनाने से पहले Check करें: ${trProblemList(probs)}। Masters → पार्टियाँ में ठीक करें।`],
     [/^([\d,]+) selected · ([\d,]+) THAN$/, (_, n, t) => `${n} चुनी गई · ${t} थान`],
     [/^Make ([\d,]+) bills?$/, (_, n) => `${n} बिल बनाएँ`],
+    [/^Review ([\d,]+) bills?$/, (_, n) => `${n} बिल जाँचें`],
+    [/^([\d,]+) not sent$/, (_, n) => `${n} नहीं भेजीं`],
     [/^Make bills: ([\d,]+) entries \(([\d,]+) THAN\)$/, (_, n, t) => `बिल बनाएँ: ${n} Entries (${t} थान)`],
     [/^Make bills from ([\d,]+) ticked entries \(([\d,]+) THAN\)$/, (_, n, t) => `${n} चुनी गई Entries से बिल बनाएँ (${t} थान)`],
     [/^([\d,]+) selected entr(?:y has|ies have) not been dispatched yet\.$/, (_, n) => `${n} चुनी गई Entries की अभी जावक नहीं हुई है।`],

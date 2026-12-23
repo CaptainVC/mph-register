@@ -6,6 +6,48 @@ const STOCK_BILL_TIP = "From stock: the inward date is before the period, but it
 let billCountTimer = 0;
 let makingBills = false;
 
+const emptyBillHead = $("candidateHead").firstElementChild;
+const importForBilling = $("importForBilling");
+$("openSavedList").addEventListener("click", () => {
+  switchSubview("bills", "saved");
+  syncNavigation("bills");
+});
+importForBilling.addEventListener("click", () => {
+  switchSubview("import", "inward");
+  switchView("import");
+});
+
+async function startBillingMonth(month) {
+  if (billsState.drafts.length && !await showConfirm({
+    title: "Make bills", message: "Discard the current drafts and start again?", confirmText: "Discard", cancelText: "Cancel",
+  })) return;
+  resetBillSelection();
+  $("billMonth").value = month;
+  applyMonthDates();
+  switchSubview("bills", "make", false);
+  await switchView("bills");
+}
+
+function resetBillSelection() {
+  ++billRequests.candidates;
+  ++billRequests.toBill;
+  billsState.party = null;
+  billsState.candidates = null;
+  billsState.toBill = [];
+  clearDrafts();
+  $("billParty").value = "";
+  $("toBillList").replaceChildren();
+  $("toBillCount").textContent = "";
+  $("candidateHead").replaceChildren(emptyBillHead);
+  $("candidateTools").classList.add("hidden");
+  $("candidateTable").replaceChildren();
+  setTableEmpty($("candidateTable"), "");
+  $("makeBills").disabled = true;
+  $("billSelectedCount").textContent = "Choose a party to begin";
+  $("billSelectedThan").textContent = "0 THAN";
+  setBillMessage("", "");
+}
+
 // force reads everything again (after bills were saved or undone, or the party was edited).
 async function loadCandidates(party, { force = false, preserveSelection = false } = {}) {
   if (force) clearBillCache();
@@ -68,7 +110,7 @@ function renderCandidates(overrides = new Map()) {
   const hasGstin = Boolean(c.gstin);
   const identity = el("div", { class: "bill-party-identity" }, [
     el("span", { class: "bill-party-label", text: "Entries for" }),
-    el("h2", { text: c.billParty }),
+    el("h2", { text: c.billParty, "data-no-i18n": "all" }),
     ...(!c.active ? [el("span", { class: "bill-party-status", text: "Inactive" })] : []),
   ]);
   const discount = el("div", { class: `bill-discount${hasDiscount ? "" : " missing"}` }, [
@@ -90,9 +132,10 @@ function renderCandidates(overrides = new Map()) {
     el("span", { text: `Check in Masters → Parties: ${c.problems.join(", ")}` }),
     el("button", { type: "button", class: "secondary", text: "Fix party details", onclick: () => fixBillParty(c.billParty) }),
   ]));
+  else head.append(el("button", { type: "button", class: "secondary small", text: "Edit party", onclick: () => fixBillParty(c.billParty) }));
   $("candidateHead").replaceChildren(head);
   $("candidateTools").classList.remove("hidden");
-  $("candidateCount").textContent = `${num(c.entries.length)} entries to bill`;
+  $("candidateCount").textContent = `${num(c.entries.length)} ${c.entries.length === 1 ? "entry" : "entries"} to bill`;
   const fromStock = c.entries.some((e) => e.fromStock);
   $("candidateHint").replaceChildren(
     el("span", { text: c.billBeforeDispatch ? "Unsent entries are included. Untick any you do not want to bill." : "Sent entries are selected. Tick or untick to change the bill." }),
@@ -145,7 +188,7 @@ async function fixBillParty(name) {
   }
   openPartyForm(party);
   $("partyDrawer").addEventListener("close", () => {
-    if (billsState.party === name) loadCandidates(name, { force: true });
+    if (mastersState.data !== data) loadCandidates(billsState.party, { force: true, preserveSelection: true });
   }, { once: true });
 }
 
@@ -155,6 +198,10 @@ $("candAll").addEventListener("input", () => {
 });
 $("candNone").addEventListener("click", () => {
   document.querySelectorAll("#candidateTable .cand").forEach((box) => { box.checked = false; });
+  updateCandidateCount();
+});
+$("candSuggested").addEventListener("click", () => {
+  document.querySelectorAll("#candidateTable .cand").forEach((box, i) => { box.checked = billsState.candidates.entries[i].selected; });
   updateCandidateCount();
 });
 $("billMoreColumns").addEventListener("click", () => {
@@ -168,15 +215,15 @@ function tickedIds() {
   return [...document.querySelectorAll("#candidateTable .cand")].filter((b) => b.checked).map((b) => Number(b.dataset.id));
 }
 
-const makeBillsText = (count) => (count === undefined ? "Make bills" : `Make ${num(count)} ${count === 1 ? "bill" : "bills"}`);
+const makeBillsText = (count) => (count === undefined ? "Review bills" : `Review ${num(count)} ${count === 1 ? "bill" : "bills"}`);
 
 // The number of bills depends on how the ticked entries pack onto bills, so the server counts them; the label shows the
 // number as soon as it is known (at once for the pre-ticked entries, which are counted ahead).
-function showBillCount() {
+function showBillCount(ids) {
   clearTimeout(billCountTimer);
   const c = billsState.candidates;
   if (makingBills) return;
-  const ids = c ? tickedIds() : [];
+  ids ??= c ? tickedIds() : [];
   const count = ids.length ? billCache.counts.get(billCountKey(c.billParty, ids)) : undefined;
   $("makeBills").textContent = makeBillsText(count);
   if (count !== undefined || !ids.length) return;
@@ -191,20 +238,21 @@ function showBillCount() {
 }
 
 function updateCandidateCount(resetDrafts = true) {
-  if (resetDrafts) clearDrafts();
-  const ids = new Set(tickedIds());
+  if (resetDrafts && (makingBills || billsState.drafts.length)) clearDrafts();
+  const selected = tickedIds();
+  const ids = new Set(selected);
   const ticked = billsState.candidates.entries.filter((e) => ids.has(e.entryId));
   const than = ticked.reduce((s, e) => s + e.nettThan, 0);
   const notSent = ticked.filter((e) => e.dispatchState === "none").length;
   $("makeBills").disabled = ticked.length === 0;
-  showBillCount();
+  showBillCount(selected);
   $("billSelectedCount").textContent = `${num(ticked.length)} of ${num(billsState.candidates.entries.length)} entries selected`;
   $("billSelectedThan").textContent = `${num(than)} THAN`;
   $("candAll").disabled = billsState.candidates.entries.length === 0;
   $("candAll").checked = ticked.length > 0 && ticked.length === billsState.candidates.entries.length;
   $("candAll").indeterminate = ticked.length > 0 && ticked.length < billsState.candidates.entries.length;
   $("candNone").disabled = ticked.length === 0;
-  document.querySelectorAll("#candidateTable .cand").forEach((box) => box.closest("tr").classList.toggle("bill-row-selected", box.checked));
+  $("candSuggested").disabled = !billsState.candidates.entries.some((e) => ids.has(e.entryId) !== e.selected);
   setBillMessage(notSent ? `${num(notSent)} selected entr${notSent === 1 ? "y has" : "ies have"} not been dispatched yet.` : "", notSent ? "warn" : "");
 }
 
@@ -227,7 +275,7 @@ $("makeBills").addEventListener("click", async () => {
     billsState.numbers = [];
     billCache.counts.set(billCountKey(c.billParty, builtFor), drafts.length);
     renderDrafts();
-    setBillMessage(`${num(billsState.drafts.length)} bill(s) ready to check. Nothing is saved until you press Save.`, "ok");
+    setBillMessage("", "");
   } catch (error) {
     if (ticket !== billRequests.build) return;
     setBillMessage(error.message, "err");
@@ -241,6 +289,11 @@ $("makeBills").addEventListener("click", async () => {
 });
 
 function showBillStage(stage) {
+  $("bills-make").dataset.stage = stage;
+  for (const step of $("billSteps").children) {
+    if (step.dataset.step === stage) step.setAttribute("aria-current", "step");
+    else step.removeAttribute("aria-current");
+  }
   $("billReview").classList.toggle("reviewing-bills", stage !== "entries");
   $("draftArea").classList.toggle("hidden", stage === "entries");
   $("billMakeAction").classList.toggle("hidden", stage !== "entries");
@@ -256,6 +309,7 @@ function clearDrafts() {
   $("draftArea").inert = false;
   $("saveBills").disabled = false;
   $("draftArea").replaceChildren();
+  $("draftJumps").replaceChildren();
   showBillStage("entries");
   makingBills = false;
   showBillCount();

@@ -11,7 +11,20 @@ table.register th {
   border-bottom: 1px solid var(--line); border-right: 1px solid var(--line-soft); white-space: nowrap; text-align: center;
 }
 table.register td { padding: 7px 10px; border-bottom: 1px solid var(--line-soft); border-right: 1px solid var(--line-soft); text-align: center; white-space: nowrap; }
-table.register td.wrap { white-space: normal; min-width: 150px; max-width: 300px; }
+table.register td.wrap { white-space: normal; overflow-wrap: anywhere; min-width: 150px; max-width: 300px; text-align: left; }
+#invoiceTable button.link {
+  display: block; text-align: left; color: inherit; font: inherit; font-weight: 600; padding: 4px; height: auto;
+  white-space: normal; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px;
+}
+#invoiceTable button.link:hover { background: var(--accent-soft); color: var(--primary); }
+#candidateTable td.inward, #invoiceTable td.inward, #excelBills td.inward { color: var(--primary); }
+#invoiceTable td:nth-child(4), #invoiceTable td.money { font-weight: 600; }
+#invoiceTable td:nth-child(9) { color: var(--ok); }
+#invoiceTable tr.inactive td:nth-child(9) { color: var(--muted); }
+#invoiceTable td:nth-child(2) { min-width: 118px; }
+#invoiceTable td:nth-child(5), #invoiceTable td:last-child, #excelBills td.left, #excelBills td:last-child {
+  white-space: normal; overflow-wrap: anywhere; min-width: 96px; max-width: 240px;
+}
 table.register tbody tr { cursor: pointer; }
 table.register tbody tr[data-entry-id] { cursor: default; }
 table.register tbody tr:hover td { background: var(--hover); }
@@ -87,7 +100,6 @@ table.register td.rep-no { color: var(--text); font-weight: 500; }
 table.register td.bad { color: var(--err); font-weight: 700; }
 table.register td.good { color: var(--ok); font-weight: 700; }
 table.register td.changed { color: var(--changed); font-weight: 700; }
-table.register td.wrap { white-space: normal; min-width: 260px; text-align: left; }
 table.register tr.pending td { background: var(--pending); }
 table.register tr.partial td { background: var(--partial); }
 table.register tr.over td { background: var(--over); }

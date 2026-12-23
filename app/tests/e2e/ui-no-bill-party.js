@@ -43,7 +43,7 @@ async function seed() {
     await page.clock.install({ time: new Date("2026-11-21T12:00:00") });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(BASE);
+    await require("./full-workspace")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
 
     // Register: the party's rows say so, and the Bill filter tells them apart from rows still waiting for a bill.

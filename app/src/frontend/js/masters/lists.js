@@ -189,19 +189,17 @@ function openFinishForm(finish) {
       .map(({ value, label }) => ({ value: previous ? `${previous} ${value}` : value, label }));
   }, { requireNavigation: true });
   const save = el("button", { type: "submit", id: "ff-save", text: finish ? "Save" : "Add finish" });
-  const toggle = finish ? el("button", { type: "button", class: "secondary", text: f.active ? "Mark inactive" : "Mark active", onclick: () => { active.checked = !active.checked; form.requestSubmit(); } }) : "";
   drawerForm(form, {
     key: `finish:${f.name}`,
     title: finish ? f.name : "Add a finish",
     subtitle: finish ? `${num(f.entries)} inward entries · ${num(f.ratedBy || 0)} parties with a rate` : "",
     body: [
       section("Finish", [
-        fieldsGrid([field("Finish", name), field("Finish group", group), field("Colour on bills", color.node),
+        fieldsGrid([field("Finish", name), activeField(active), field("Finish group", group), field("Colour on bills", color.node),
           field("If the party has no rate for it, bill as", fallback, "The first of these the party has a rate for", "span-2")]),
-        el("div", { class: "checks" }, [checkbox(active, "Active")]),
       ]),
     ],
-    actions: [save, toggle, el("button", { type: "button", class: "ghost", text: "Close", onclick: () => closeDrawer($("finishDrawer")) })],
+    actions: [save, el("button", { type: "button", class: "ghost", text: "Close", onclick: () => closeDrawer($("finishDrawer")) })],
   });
   form.onsubmit = async (event) => {
     event.preventDefault();
@@ -247,13 +245,12 @@ function openGroupForm(group) {
   const name = input("gf-name", g.name, { maxlength: "40" });
   const active = el("input", { type: "checkbox", id: "gf-active" });
   active.checked = g.active;
-  const toggle = group ? el("button", { type: "button", class: "secondary", text: g.active ? "Mark inactive" : "Mark active", onclick: () => { active.checked = !active.checked; form.requestSubmit(); } }) : "";
   drawerForm(form, {
     key: `group:${g.name}`,
     title: group ? g.name : "Add a finish group",
     subtitle: group ? `${num(g.finishes)} finishes` : "",
-    body: [section("Group", [fieldsGrid([field("Group name", name)], 1), el("div", { class: "checks" }, [checkbox(active, "Active")])])],
-    actions: [el("button", { type: "submit", text: group ? "Save" : "Add group" }), toggle, el("button", { type: "button", class: "ghost", text: "Close", onclick: () => closeDrawer($("groupDrawer")) })],
+    body: [section("Group", [fieldsGrid([field("Group name", name), activeField(active)])])],
+    actions: [el("button", { type: "submit", text: group ? "Save" : "Add group" }), el("button", { type: "button", class: "ghost", text: "Close", onclick: () => closeDrawer($("groupDrawer")) })],
   });
   form.onsubmit = async (event) => {
     event.preventDefault();

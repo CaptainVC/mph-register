@@ -68,7 +68,7 @@ const cells = (page, party) => page.locator("#dashMatrix tbody tr", { hasText: p
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
-    await page.goto(BASE);
+    await require("./full-workspace")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.locator('[data-view="dashboard"]').click();
     await page.locator("#dashMain").waitFor();

@@ -54,10 +54,25 @@ const row = (b, status, extra = {}) => ({
     await page.goto(BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.locator('[data-view="bills"]').click();
-    await page.locator('#view-bills [data-sub="saved"]').click();
+    await page.locator('[data-view="saved"]').click();
     await page.waitForFunction(() => document.querySelectorAll("#invoiceTable tbody tr").length === 4);
     const excelColumn = await page.locator("#invoiceTable tbody tr td:last-child").allTextContents();
     assert.deepEqual(excelColumn, ["", "Changed since written", "From Excel", ""]);
+
+    const pdfRequests = [];
+    await page.route("**/api/invoices/pdf", (route) => {
+      pdfRequests.push(route.request().postDataJSON().ids);
+      return route.fulfill({ body: "PDF test", contentType: "application/pdf" });
+    });
+    const savePdf = () => Promise.all([page.waitForEvent("download"), page.locator("#pdfShown").click()]);
+    await savePdf();
+    await page.locator('#invoiceTable tr[data-id="2"] input').check();
+    await savePdf();
+    assert.deepEqual(pdfRequests, [[1, 2, 3], [2]], "PDF respects selection and excludes cancelled bills");
+    await page.locator("#excelShown").click();
+    assert.deepEqual(await page.locator("#excelBills tbody input").evaluateAll((boxes) => boxes.map((b) => b.dataset.id)), ["2"]);
+    await page.keyboard.press("Escape");
+    await page.locator("#clearSaved").click();
 
     await page.locator("#excelShown").click();
     await page.waitForSelector("#excelDrawer[open]");

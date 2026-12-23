@@ -16,11 +16,10 @@
       <span class="brand-name">MPH Register</span>
     </div>
     <nav class="tabs" role="tablist" data-slot="tabs-list">
-      <button class="tab active" data-view="entry" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg><span>New Entry</span></button>
-      <button class="tab" data-view="register" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg><span>Register</span></button>
-      <button class="tab" data-view="partywise" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Party-wise</span></button>
+      <button class="tab hidden" data-view="inward" role="tab" aria-controls="inwardTabs"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg><span>Inward</span></button>
       <button class="tab hidden" data-view="aawak" role="tab" title="Goods arriving at the gate"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>Aawak</span></button>
       <button class="tab" data-view="bills" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg><span>Bills</span></button>
+      <button class="tab hidden" data-view="saved" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></svg><span>Saved bills</span></button>
       <button class="tab hidden" data-view="dashboard" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>Dashboard</span></button>
       <button class="tab" data-view="masters" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg><span>Masters</span></button>
       <button class="tab" data-view="import" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg><span>Import Excel</span></button>
@@ -40,6 +39,12 @@
   <main id="main">
     <div id="noticeBar" class="notice-bar hidden" role="status"></div>
     <div id="updateBar" class="notice-bar update-bar hidden" role="status"></div>
+
+    <nav id="inwardTabs" class="subtabs hidden" aria-label="Inward">
+      <button class="subtab hidden" data-view="entry">New Entry</button>
+      <button class="subtab" data-view="register">Register</button>
+      <button class="subtab" data-view="partywise">Party-wise</button>
+    </nav>
 
     <!-- ===== New entry ===== -->
     <!-- include views/entry.html -->
@@ -106,7 +111,6 @@
   <script src="js/core/navigation.js"></script>
   <script src="js/core/preferences.js"></script>
   <script src="js/updates/updates.js"></script>
-  <script src="js/main.js"></script>
   <script src="js/masters/common.js"></script>
   <script src="js/masters/parties.js"></script>
   <script src="js/masters/party-form.js"></script>
@@ -136,5 +140,6 @@
   <script src="js/aawak/entry-chip.js"></script>
   <script src="js/aawak/lorry-masters.js"></script>
   <script src="js/aawak/aawak-import.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>

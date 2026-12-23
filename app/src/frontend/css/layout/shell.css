@@ -3,9 +3,20 @@
 html, body { height: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 15.5px; line-height: 1.5;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden;
 }
 :root:not(.ready) * { transition: none !important; }
+body:not([data-workspace]) :is(.tabs, .view) { visibility: hidden; }
+body[data-workspace="billing"] :is(.subtabs[data-group="import"], .subtabs[data-group="bills"], #showImportAdded, #showImportUpdated) { display: none; }
+body[data-workspace="billing"] .top { background: #122c49; border-color: #122c49; }
+body[data-workspace="billing"] :is(.brand, .tab, .header-icon-btn) { color: #f3f8ff; box-shadow: none; }
+body[data-workspace="billing"] :is(.tab, .header-icon-btn):hover { background: #284768; }
+body[data-workspace="billing"] .tab.active { background: #fff; color: #143c6e; border-color: transparent; }
+body[data-workspace="billing"] .tab.active .nav-icon { color: inherit; }
+body[data-workspace="billing"] .brand { padding-right: 16px; margin-right: 6px; border-right: 1px solid #527295; }
+body[data-workspace="billing"] .status-bar { background: var(--bg); border: 0; }
+body[data-workspace="billing"] .tab { min-height: 36px; padding-inline: 16px; font-size: 16px; }
+body[data-workspace="billing"] .tabs { gap: 8px; }
 
 /* ---------- App shell (shadcn ui-sdk-nova neutral header, zero GPU blur over scrolling tables) ---------- */
 .top {
@@ -31,12 +42,11 @@ body {
 .tab .nav-icon { width: 16px; height: 16px; flex: none; opacity: .78; transition: opacity .15s; }
 .tab:hover { background: var(--panel-2); color: var(--heading); border-color: transparent; }
 .tab:hover .nav-icon { opacity: 1; }
-.tab.active {
-  background: var(--panel-2); color: var(--heading); font-weight: 600;
-  border-color: var(--line); box-shadow: var(--shadow-xs);
+.tab.active, .tab.active:hover {
+  background: var(--primary); color: var(--primary-foreground); font-weight: 600;
+  border-color: var(--primary); box-shadow: var(--shadow-xs);
 }
-.tab.active:hover { background: var(--panel-2); color: var(--heading); border-color: var(--line); }
-.tab.active .nav-icon { opacity: 1; color: var(--heading); }
+.tab.active .nav-icon { opacity: 1; }
 
 .top-actions { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .header-icon-btn {
@@ -61,6 +71,7 @@ body {
 
 main { overflow: auto; padding: 18px 22px; scroll-behavior: smooth; display: flex; flex-direction: column; }
 main > * { flex: 0 0 auto; }
+#inwardTabs { margin-bottom: 8px; }
 .status-bar {
   font-size: 12.5px; padding: 5px 20px; color: var(--muted); background: var(--panel); border-top: 1px solid var(--line);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
@@ -75,6 +86,20 @@ main > * { flex: 0 0 auto; }
 .view.fit > .subview.active { flex: 1 1 0; min-height: 0; }
 .subview.fit.active { display: flex; flex-direction: column; gap: 12px; }
 .subview.scroll.active { overflow: auto; }
+@media (max-width: 900px) {
+  .brand-name, .tab .nav-icon, .header-icon-btn { display: none; }
+  body[data-workspace="billing"] .tab { padding-inline: 9px; font-size: 14px; }
+  .top { padding-inline: 8px; gap: 6px; }
+  main { padding: 8px; }
+}
+@media (max-width: 620px) {
+  body[data-workspace="billing"] .top { height: auto; flex-wrap: wrap; padding-block: 5px; }
+  body[data-workspace="billing"] .brand-name { display: inline; }
+  .top-actions { margin-left: auto; }
+  body[data-workspace="billing"] .tabs { order: 1; flex-basis: 100%; }
+  body[data-workspace="billing"] .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  body[data-workspace="billing"] .tab { justify-content: center; }
+}
 
 h1 { font-size: 22px; margin: 0; color: var(--heading); font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
 h2 { font-size: 18.5px; margin: 0; color: var(--heading); font-weight: 600; letter-spacing: -.015em; line-height: 1.3; }
