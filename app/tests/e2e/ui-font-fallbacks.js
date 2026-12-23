@@ -31,6 +31,7 @@ async function call(method, body) {
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.locator("#menuToggle").click();
     await page.locator("#menuSettings").click();
+    await page.locator('#settingsNav a[href="#set-print"]').click();
     const control = page.locator("#print-font-calibri");
     await control.waitFor();
     for (const [id, names] of [
@@ -67,6 +68,7 @@ async function call(method, body) {
     await page.reload();
     await page.locator("#menuToggle").click();
     await page.locator("#menuSettings").click();
+    await page.locator('#settingsNav a[href="#set-print"]').click();
     await control.waitFor();
     assert.deepEqual(await control.locator("..").locator(".font-order li span").allTextContents(), ["Custom, Font", "Calibri", "serif"]);
     await save();
@@ -76,7 +78,10 @@ async function call(method, body) {
     list = page.locator(`#${await control.getAttribute("aria-controls")}`);
     for (const name of ["Custom, Font", "Calibri", "serif"]) await list.getByText(name, { exact: true }).click();
     await control.press("Escape");
+    await page.locator('#settingsNav a[href="#set-rules"]').click();
     await page.locator("#firm-save").click();
+    assert.equal(await page.locator("#set-print").isVisible(), true);
+    assert.equal(await control.evaluate((element) => element === document.activeElement), true);
     assert.match(await page.locator("#firmForm .form-message").textContent(), /Choose at least one font/);
     assert.equal((await call("GET")).print.fontFallbacks.Calibri, "\"Custom, Font\", Calibri, serif");
     console.log("PASS: default selections, ordered edits, custom comma-containing font, save/reload and empty-list validation.");

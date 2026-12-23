@@ -153,6 +153,7 @@ async function shownRows(page) {
     assert.ok(await page.locator('.tab[data-view="inward"].active').isVisible());
     await page.locator("#menuToggle").click();
     await page.locator("#menuSettings").click();
+    await page.locator('#settingsNav a[href="#set-features"]').click();
     await page.locator("#feature-new-entry").check();
     await page.locator("#firm-save").click();
     await page.locator('#inwardTabs [data-view="entry"]:not(.hidden)').waitFor({ state: "attached" });
@@ -161,6 +162,7 @@ async function shownRows(page) {
     await page.locator("#view-entry.active").waitFor();
     await page.locator("#menuToggle").click();
     await page.locator("#menuSettings").click();
+    await page.locator('#settingsNav a[href="#set-features"]').click();
     await page.locator("#feature-new-entry").uncheck();
     await page.locator("#firm-save").click();
     await page.locator('#inwardTabs [data-view="entry"].hidden').waitFor({ state: "attached" });

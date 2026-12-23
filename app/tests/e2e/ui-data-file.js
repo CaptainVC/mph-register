@@ -105,6 +105,7 @@ async function seed() {
 
     // Open Settings → Data & backup.
     await page.locator("#menuSettings").click();
+    await page.locator('#settingsNav a[href="#set-data-file"]').click();
     await page.locator("#set-data-file").waitFor();
     assert.equal(await page.locator("#display-theme").count(), 0);
     const cardText = await page.locator("#set-data-file").textContent();
