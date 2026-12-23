@@ -109,11 +109,15 @@ async function seed() {
     assert.deepEqual(party.rates, { [FINISH]: 175, [OTHER]: 80 });
     await page.locator("#partyDrawer .drawer-head button").click();
     await page.locator('[data-view="bills"]').click();
-    await page.waitForFunction(() => document.querySelector("#candidateHead .bill-discount strong")?.textContent === "12%");
+    await page.waitForFunction(() => document.querySelector("#candidateTable tbody tr")?.cells[8].textContent === "175");
+    assert.equal(await page.locator("#candidateHead .bill-discount, #candidateHead .bill-party-details").count(), 0);
     assert.equal(await page.locator("#candidateTable .cand:checked").count(), 2, "manual selection survives and the new default is applied");
     assert.equal(await page.locator("#draftArea .draft").count(), 0, "stale drafts are removed");
     assert.match(await page.locator("#billMessage").textContent(), /Make the bills again/);
     assert.deepEqual(await page.locator("#candidateTable tbody tr").evaluateAll((rows) => rows.map((row) => row.cells[8].textContent)), ["175", "175", "175"]);
+    await page.locator("#makeBills").click();
+    assert.equal(await page.locator("#billDiscount0").inputValue(), "12", "drafts still use the party's updated discount");
+    await page.locator("#discardBills").click();
 
     // Saving settings also refreshes the already-selected party, without losing the selection.
     let candidatesRequested = 0;
@@ -205,6 +209,16 @@ async function seed() {
     await page.locator("#styleDrawer .drawer-head button").click();
     await page.locator("#appDialogConfirm").click();
     assert.ok((await call("/api/masters/full")).styles.some((style) => style.name === LEGACY), "discarding the suggestion keeps the saved style name");
+    await page.locator("#menuToggle").click();
+    await page.locator("#langHi").click();
+    await page.locator("#sideMenuClose").click();
+    const designRow = page.locator('#styleTable tr[data-style="D.N., sorted by number"]');
+    await page.waitForFunction(() => document.documentElement.dataset.lang === "hi");
+    assert.match(await designRow.textContent(), /हर Inward Entry के लिए एक Line/);
+    assert.doesNotMatch(await designRow.textContent(), /आवक/);
+    await page.locator("#menuToggle").click();
+    await page.locator("#langEn").click();
+    await page.locator("#sideMenuClose").click();
     await page.locator("#styleSearch").fill("LIST TEST PARTY 34");
     await page.locator('#styleTable tr[data-style="LIST TEST STYLE"]').waitFor();
     assert.equal(await page.locator("#styleTable tbody tr").count(), 1);

@@ -226,13 +226,9 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.querySelectorAll("#candidateTable tbody tr").length > 30);
   const twoBillHead = await page.textContent("#candidateHead");
-  check("compact party header shows discount without billing style", !twoBillHead.includes("Billing style") && twoBillHead.includes("Discount") && twoBillHead.includes(GSTIN.twoBillParty) && !(await page.$("#candidateHead .bill-party-status")), twoBillHead);
+  check("party header omits discount and party details", !twoBillHead.includes("Discount") && !twoBillHead.includes("Party details") && !(await page.$("#candidateHead .bill-party-status")), twoBillHead);
   check("party search clears after choosing so all parties remain available", (await page.inputValue("#billParty")) === "" && (await page.$$("#toBillList .pick-name")).length === toBill.length);
   check("chosen party is identified accessibly", (await page.textContent('#toBillList button[aria-current="true"]')).includes(P.twoBillParty));
-  check("GSTIN is available on demand rather than crowding the entry list", !(await page.$eval(".bill-party-details", (d) => d.open)));
-  await page.click(".bill-party-details summary");
-  check("party details disclosure shows GSTIN", await page.isVisible(".bill-gstin"));
-  await page.click(".bill-party-details summary");
   check("extra columns are hidden by default", !(await page.isVisible('#candidateTable th.bill-extra-column')));
   await page.click("#billMoreColumns");
   check("extra columns can be shown for detailed checks", (await page.getAttribute("#billMoreColumns", "aria-pressed")) === "true" && await page.isVisible('#candidateTable th.bill-extra-column'));
@@ -349,7 +345,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   await page.locator("#toBillList li", { hasText: P.bigParty }).click();
   await page.waitForFunction((name) => document.querySelector("#candidateHead h2")?.textContent === name, P.bigParty);
   const bigHead = await page.textContent("#candidateHead");
-  check("bill-before-dispatch is explained without a large banner", !bigHead.includes("Billing style") && bigHead.includes("19.75%") && bigHead.includes(GSTIN.bigParty) && (await page.textContent("#candidateHint")).startsWith("Unsent entries are included."), bigHead);
+  check("bill-before-dispatch is explained without a large banner", !bigHead.includes("Discount") && !bigHead.includes("Party details") && (await page.textContent("#candidateHint")).startsWith("Unsent entries are included."), bigHead);
 
   // Saved bills: edit + cancel
   await page.click(".subtab[data-sub=saved]");

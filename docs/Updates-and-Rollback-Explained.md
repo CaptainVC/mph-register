@@ -45,6 +45,7 @@ From 0.13.1 there is one navigation bar. **Inward** comes first with **Register*
 Use **Import → Import inward** to check and import an inward workbook, then
 **Make bills** to open that month. Choose a party, check the ticked entries and click **Review bills**. Only
 **Save and number** assigns bill numbers. After saving, choose **Save as PDF**, **Export to Excel** or **Print**.
+The party's discount still defaults on each draft bill and can be changed there.
 In **Saved bills**, tick individual bills for output or leave everything unticked to use the displayed list.
 Cancelled bills are excluded. **Clear selection** also clears ticks outside the current filter.
 
@@ -55,6 +56,7 @@ In **Masters → Billing styles**, search by party or style name. Suggested name
 a style or selecting it for a party never renames it. **THAN breakdown** shows the individual entry quantities
 on shared lines, such as (15+28). Reference sorting uses the first non-empty printed column in LOT, D.N., G.P.N.
 order, before small entries are combined; the column may contain a different kind of number or a THAN breakdown.
+In Hindi, **Inward** remains in English to distinguish it from the separate **Aawak** feature.
 
 ---
 

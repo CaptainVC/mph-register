@@ -145,7 +145,7 @@ function compareGapText(m, measured, compareMonths, compareOn) {
       `सेव बिल ${longMonth(m.billsFrom)} से हैं, इसलिए ${periodWords(compareMonths)} पूरा दर्ज नहीं है और उसकी तुलना नहीं होती।`);
   }
   return m.inwardFrom && compareMonths[0] < m.inwardFrom
-    ? L(`Inward entries start in ${longMonth(m.inwardFrom)}, so cloth is not compared.`, `आवक ${longMonth(m.inwardFrom)} से दर्ज है, इसलिए माल की तुलना नहीं होती।`)
+    ? L(`Inward entries start in ${longMonth(m.inwardFrom)}, so cloth is not compared.`, `Inward ${longMonth(m.inwardFrom)} से दर्ज है, इसलिए माल की तुलना नहीं होती।`)
     : "";
 }
 
