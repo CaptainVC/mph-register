@@ -126,7 +126,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   await page.waitForTimeout(300);
   const menuBox = await page.$eval("#sideMenu", (d) => { const r = d.getBoundingClientRect(); return { right: r.right, top: r.top, height: r.height, page: document.documentElement.clientWidth, tall: innerHeight }; });
   check("right-side menu opens at the right edge, full height", Math.abs(menuBox.right - menuBox.page) <= 1 && menuBox.top === 0 && Math.abs(menuBox.height - menuBox.tall) <= 1, JSON.stringify(menuBox));
-  check("right-side menu has Hindi/English, dark mode and Settings", (await page.isVisible("#langEn")) && (await page.isVisible("#langHi")) && (await page.isVisible("#themeSwitch")) && (await page.isVisible("#menuSettings")));
+  check("right-side menu has Hindi/English, light/dark and Settings", (await page.isVisible("#langEn")) && (await page.isVisible("#langHi")) && (await page.isVisible("#themeLight")) && (await page.isVisible("#themeDark")) && (await page.isVisible("#menuSettings")));
 
   await page.click("#langHi");
   await page.waitForFunction(() => document.documentElement.dataset.lang === "hi" && document.getElementById("langHi").getAttribute("aria-pressed") === "true");
@@ -197,8 +197,8 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   // ---------- Dark mode via right-side menu: kept in the config file ----------
   await page.click("#menuToggle");
   await page.waitForSelector("#sideMenu[open]");
-  await page.check("#themeSwitch");
-  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark" && !document.getElementById("themeSwitch").disabled);
+  await page.click("#themeDark");
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark" && !document.getElementById("themeDark").disabled);
   await page.waitForTimeout(500);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -206,8 +206,8 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   check("dark mode survives a reload (read back from the config file)", (await page.evaluate(() => document.documentElement.dataset.theme)) === "dark");
   await page.click("#menuToggle");
   await page.waitForSelector("#sideMenu[open]");
-  await page.uncheck("#themeSwitch");
-  await page.waitForFunction(() => document.documentElement.dataset.theme === "light" && !document.getElementById("themeSwitch").disabled);
+  await page.click("#themeLight");
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "light" && !document.getElementById("themeLight").disabled);
   await closeWindow();
   await page.waitForTimeout(300);
 
