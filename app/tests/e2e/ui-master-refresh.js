@@ -126,7 +126,9 @@ async function seed() {
     await page.locator("#menuSettings").click();
     await page.locator("#firm-name").fill("REFRESH TEST FIRM");
     await page.locator("#firm-homeStateCode").fill("08");
+    await page.locator('#settingsNav a[href="#set-rules"]').click();
     await page.locator("#rule-rowsPerBill").fill("10");
+    await page.locator('#settingsNav a[href="#set-features"]').click();
     await page.locator("#feature-billing-styles").check();
     await Promise.all([
       page.waitForResponse((response) => response.url().endsWith("/api/settings") && response.request().method() === "PUT" && response.ok()),

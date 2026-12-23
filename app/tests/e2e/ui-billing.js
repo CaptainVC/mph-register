@@ -144,6 +144,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   check("billing styles feature checkbox is unchecked by default", !(await page.isChecked("#feature-billing-styles")));
 
   // Enable Billing styles in Settings and verify it appears under Masters.
+  await page.click('#settingsNav a[href="#set-features"]');
   await page.check("#feature-billing-styles");
   await page.click("#firm-save");
   await page.waitForFunction(() => document.getElementById("toasts").textContent.includes("Settings saved"));
@@ -168,6 +169,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   await page.click("#menuToggle");
   await page.waitForSelector("#sideMenu[open]");
   await page.click("#menuSettings");
+  await page.click('#settingsNav a[href="#set-features"]');
   await page.waitForSelector("#feature-billing-styles");
   await page.uncheck("#feature-billing-styles");
   await page.check("#feature-colors");
@@ -189,6 +191,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   await page.click("#menuToggle");
   await page.waitForSelector("#sideMenu[open]");
   await page.click("#menuSettings");
+  await page.click('#settingsNav a[href="#set-features"]');
   await page.waitForSelector("#feature-colors");
   await page.uncheck("#feature-colors");
   await page.click("#firm-save");

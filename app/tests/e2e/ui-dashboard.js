@@ -128,6 +128,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
 
   // ---------- Can be hidden in Settings → Features ----------
   await page.evaluate(() => switchView("settings"));
+  await page.locator('#settingsNav a[href="#set-features"]').click();
   await page.waitForSelector("#feature-dashboard");
   await page.uncheck("#feature-dashboard");
   await page.click("#firm-save");
