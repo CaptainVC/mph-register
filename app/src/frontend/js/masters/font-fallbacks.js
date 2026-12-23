@@ -23,30 +23,34 @@ function fontFallbackField(font, list) {
   const node = dropdownOf(options, selected.map((_, index) => String(index)), {
     id: `print-font-${font.replace(/\s+/g, "-").toLowerCase()}`, "data-font": font, class: "font-list",
   }, { multiple: true, selectionOrder: true, emptyLabel: "Choose fonts", summary: (values) => values.map((value) => options[Number(value)][1]).join(", ") });
-  const order = el("ol", { class: "font-order" });
+  const order = el("ol", { class: "font-order", id: `${node.id}-order` });
+  node.setAttribute("aria-describedby", order.id);
   const renderOrder = () => {
     const values = node.values;
-    order.replaceChildren(...values.map((value, index) => {
+    order.replaceChildren(...values.map((value) => {
       const name = options[Number(value)][1];
-      const move = (offset) => {
-        const next = [...node.values];
-        [next[index], next[index + offset]] = [next[index + offset], next[index]];
-        node.value = next;
-        renderOrder();
-        const row = order.children[index + offset];
-        (row.querySelector(offset < 0 ? ".font-up:not(:disabled)" : ".font-down:not(:disabled)") || row.querySelector("button:not(:disabled)"))?.focus();
+      const remove = () => {
+        node.value = node.values.filter((item) => item !== value);
+        node.dispatchEvent(new Event("input", { bubbles: true }));
+        node.dispatchEvent(new Event("change", { bubbles: true }));
+        node.focus();
       };
       return el("li", {}, [
         el("span", { text: name, "data-no-i18n": "text" }),
-        el("button", { type: "button", class: "small font-up", "aria-label": `Move ${name} up`, ...(index === 0 ? { disabled: "" } : {}), onclick: () => move(-1) }, ["↑"]),
-        el("button", { type: "button", class: "small font-down", "aria-label": `Move ${name} down`, ...(index === values.length - 1 ? { disabled: "" } : {}), onclick: () => move(1) }, ["↓"]),
+        el("button", { type: "button", class: "font-remove", "aria-label": `Remove font ${name}`, onclick: remove }, ["×"]),
       ]);
     }));
     window.translateUi(order);
   };
   node.addEventListener("change", renderOrder);
   renderOrder();
-  const wrapper = field(`If ${font} is missing, use`, el("div", { class: "font-picker" }, [node, order]), "Fonts are tried from top to bottom.", "span-2");
+  const picker = el("div", { class: "font-picker", onclick: (event) => {
+    if (event.target.closest("button, [role=option]")) return;
+    node.focus();
+    node.click();
+  } }, [node, order]);
+  const wrapper = field(`If ${font} is missing, use`, picker,
+    "Fonts are tried in selection order, first to last. Remove and select a font again to move it to the end.", "span-2");
   const value = () => node.values.length === selected.length && node.values.every((v, index) => v === String(index))
     ? list : node.values.map((v) => tokens[Number(v)]).join(", ");
   return { font, node, value, wrapper };
