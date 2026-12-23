@@ -64,10 +64,23 @@
 }
 /* A field brought into view (Tab, a click, a settings link) stops above the sticky save bar instead of under it. */
 #settingsScroll { scroll-padding-bottom: 96px; }
-.font-picker { display: grid; gap: 6px; }
-.font-order { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.font-order li { display: flex; align-items: center; gap: 4px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; }
-.font-order button { min-width: 30px; padding: 2px 6px; }
+.font-picker {
+  display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; min-height: var(--control-h);
+  border: 1px solid var(--input-border); border-radius: var(--radius-sm); background: var(--input-bg); box-shadow: var(--shadow-xs); cursor: pointer;
+}
+.font-picker:focus-within { border-color: var(--ring); box-shadow: 0 0 0 3px var(--focus); }
+.font-order { grid-column: 1; grid-row: 1; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 5px 0 5px 7px; list-style: none; min-width: 0; }
+.font-order li {
+  display: flex; align-items: center; gap: 5px; max-width: 100%; padding: 2px 3px 2px 9px;
+  background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 999px;
+}
+.font-order li span { overflow-wrap: anywhere; min-width: 0; }
+.font-order .font-remove { flex: none; min-width: 26px; height: 26px; padding: 0; border-radius: 50%; font-size: 19px; line-height: 1; }
+.font-picker button.font-list {
+  grid-column: 2; grid-row: 1; width: 44px; height: 38px; border: 0; box-shadow: none; background-color: transparent;
+}
+.font-picker:has(.font-order:not(:empty)) .dropdown-value { display: none; }
+.font-picker:has(.font-order:empty) button.font-list { grid-column: 1 / -1; width: 100%; }
 
 /* Settings → Data & backup */
 .data-section { border-top: 1px solid var(--line-soft); padding-top: 14px; margin-top: 14px; display: grid; gap: 8px; }
