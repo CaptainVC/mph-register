@@ -64,7 +64,7 @@ async function call(method, body) {
     await removeCalibri.press("Enter");
     assert.equal(await control.evaluate((element) => document.activeElement === element), true);
     await control.press("Enter");
-    let list = page.locator(`#${await control.getAttribute("aria-controls")}`);
+    const list = page.locator(`#${await control.getAttribute("aria-controls")}`);
     await list.getByText("Carlito", { exact: true }).click();
     await list.getByText("Times New Roman", { exact: true }).click();
     await list.getByText("Calibri", { exact: true }).click();
