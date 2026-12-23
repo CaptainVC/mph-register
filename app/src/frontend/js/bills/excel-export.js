@@ -51,7 +51,7 @@ function openExcelExport(bills) {
     subtitle: "Into a copy of the month's bill workbook — your file is not changed",
     body: [
       section("1. Bills", [
-        el("p", { class: "muted", text: "Only saved bills can be written. Each goes into the place of the workbook that has its bill no." }),
+        el("p", { class: "muted", text: "Only saved bills can be written. Each goes into the place of the workbook that has its bill no. Party details use the colour from Masters when the party is in the app." }),
         el("div", { class: "table-wrap excel-bills" }, [table]),
       ], `${num(excelState.bills.length)} bills`),
       section("2. Bill workbook", [
