@@ -56,6 +56,10 @@ function clearBillCache() {
 
 // Coming back to the tab keeps the party lists read before, unless something they were read from changed since.
 async function showBills() {
+  if ($("bills-saved").classList.contains("active") && !state.info.fullWorkspace) {
+    billCache.prefetch++;
+    return refreshInvoices();
+  }
   const stamp = billDataStamp();
   const changed = !billCache.stamp || stamp.some((part, i) => part !== billCache.stamp[i]);
   if (changed) clearBillCache();
@@ -127,6 +131,9 @@ async function refreshToBill() {
   } catch (error) {
     if (ticket !== billRequests.toBill) return;
     billsState.toBill = [];
+    emptyBillHead.querySelector("h2").textContent = "Could not load parties";
+    emptyBillHead.querySelector(".bill-guide").textContent = error.message;
+    emptyBillHead.querySelector(".queue-totals").classList.add("hidden");
     $("toBillCount").textContent = "";
     $("toBillList").replaceChildren(el("li", { class: "muted", text: error.message }));
     return;
@@ -134,8 +141,9 @@ async function refreshToBill() {
   if (ticket !== billRequests.toBill) return;
   billsState.toBill = parties;
   billsState.toBillPeriod = periodQuery();
+  updateBillOverview();
   renderToBillList();
-  prefetchCandidates(parties);
+  if ($("bills-make").classList.contains("active") && document.body.dataset.screen === "bills") prefetchCandidates(parties);
 }
 
 function candidatesKey(party) {
@@ -199,30 +207,76 @@ async function prefetchCandidates(parties) {
   }
 }
 
+function updateBillOverview() {
+  const parties = billsState.toBill;
+  const hasWork = parties.length > 0;
+  importForBilling.classList.toggle("secondary", hasWork);
+  emptyBillHead.querySelector("h2").textContent = hasWork ? "Choose a party to get started" : "No unbilled entries in this period";
+  emptyBillHead.querySelector(".bill-guide").textContent = hasWork
+    ? "Sent entries are already ticked. Review the bill before saving."
+    : "Check the bill month above, or import the latest inward workbook.";
+  emptyBillHead.querySelector(".queue-totals").classList.toggle("hidden", !hasWork);
+  emptyBillHead.querySelector("#queueParties").textContent = num(parties.length);
+  emptyBillHead.querySelector("#queueEntries").textContent = num(parties.reduce((n, p) => n + p.entries, 0));
+  emptyBillHead.querySelector("#queueThan").textContent = num(parties.reduce((n, p) => n + p.nettThan, 0));
+}
+
 function renderToBillList() {
   const query = normalize($("billParty").value);
-  const parties = billsState.toBill.filter((p) => normalize(p.party).includes(query));
+  const tokens = query.split(" ").filter(Boolean);
+  const parties = billsState.toBill.filter((p) => {
+    const name = normalize(p.party);
+    return tokens.every((word) => name.includes(word));
+  });
   $("toBillCount").textContent = query ? `${num(parties.length)} / ${num(billsState.toBill.length)}` : num(parties.length);
   $("toBillList").replaceChildren(...parties.map((p) => {
     const current = billsState.party === p.party;
     const pick = el("button", { type: "button", class: "party-choice", "aria-current": String(current) }, [
-      el("span", { class: "pick-name", text: p.party }),
+      el("span", { class: "pick-name", text: p.party, "data-no-i18n": "all" }),
       el("span", { class: "pick-amount", text: `${num(p.nettThan)} THAN` }),
-      el("span", { class: "pick-count", text: `${num(p.entries)} entries${p.notDispatched ? ` · ${num(p.notDispatched)} not sent` : ""}` }),
-      ...(current ? [el("span", { class: "pick-selected", text: "Selected" })] : []),
+      el("span", { class: "pick-count" }, [
+        `${num(p.entries)} ${p.entries === 1 ? "entry" : "entries"}`,
+        ...(p.notDispatched ? [el("span", { class: "pick-unsent", text: `${num(p.notDispatched)} not sent` })] : []),
+      ]),
     ]);
-    pick.addEventListener("click", () => loadCandidates(p.party));
+    pick.addEventListener("click", () => {
+      loadCandidates(p.party);
+      $("toBillList").querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
+    });
     return el("li", { class: current ? "current" : "" }, [pick]);
   }));
-  if (!parties.length) $("toBillList").append(el("li", { class: "pick-empty", text: query ? "No party matches. Clear the search to see all parties." : `Nothing left to bill with an inward date from ${periodText()}.` }));
+  if (query) {
+    const queued = new Set(parties.map((p) => p.party));
+    const others = masterSuggestions(() => state.masters.parties, query).filter(({ value }) => !queued.has(value));
+    if (others.length) {
+      $("toBillList").append(el("li", { class: "pick-other", text: "Other parties in Masters" }));
+      for (const { value } of others) $("toBillList").append(el("li", {}, [
+        el("button", { type: "button", class: "party-choice", text: value, "data-no-i18n": "all", onclick: () => loadCandidates(value) }),
+      ]));
+    }
+  }
+  if (!$("toBillList").children.length) $("toBillList").append(el("li", { class: "pick-empty", text: query ? "No party matches. Clear the search to see all parties." : `Nothing left to bill with an inward date from ${periodText()}.` }));
 }
 
-const billPartyCombo = createCombo($("billPartyCombo"), () => state.masters.parties, { onPick: (item) => loadCandidates(item.name) });
 $("billParty").addEventListener("input", renderToBillList);
 $("billParty").addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
+  const first = $("toBillList").querySelector("button");
+  if (event.key === "ArrowDown" && first) {
     event.preventDefault();
-    const picked = billPartyCombo.canonical();
-    if (picked) loadCandidates(picked.name);
+    first.focus();
+  } else if (event.key === "Enter" && first) {
+    event.preventDefault();
+    const query = normalize($("billParty").value);
+    const exact = state.masters.parties.find((party) => normalizedName(party) === query);
+    if (exact) loadCandidates(exact.name);
+    else first.click();
   }
+});
+$("toBillList").addEventListener("keydown", (event) => {
+  if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+  event.preventDefault();
+  const buttons = [...$("toBillList").querySelectorAll("button")];
+  const index = buttons.indexOf(event.target) + (event.key === "ArrowUp" ? -1 : 1);
+  if (index < 0) $("billParty").focus();
+  else buttons[index]?.focus();
 });

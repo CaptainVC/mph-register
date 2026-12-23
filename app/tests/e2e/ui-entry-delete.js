@@ -64,7 +64,7 @@ async function waitFor(check, message) {
     await page.clock.install({ time: new Date("2026-11-21T12:00:00") });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(BASE);
+    await require("./full-workspace")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     assert.equal(await page.locator("#deleteEntry").isVisible(), false, "a new entry has nothing to delete");
 

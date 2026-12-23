@@ -51,11 +51,13 @@ async function seed() {
     await page.goto(BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
 
-    // Default visibility: Inward, Party-wise, Bills, Masters, Import Excel shown; Aawak & Dashboard hidden.
+    // A fresh data folder opens directly on billing, with the complete Settings menu still available.
+    assert.ok(await page.locator("#bills-make").isVisible());
+    assert.deepEqual(await page.locator(".tab:visible").allTextContents(), ["Make bills", "Saved bills", "Masters", "Import inward"]);
     assert.equal(await page.locator('.tab[data-view="aawak"]').isVisible(), false, "Aawak hidden by default");
     assert.equal(await page.locator('.tab[data-view="dashboard"]').isVisible(), false, "Dashboard hidden by default");
     assert.equal(await page.locator('.tab[data-view="bills"]').isVisible(), true, "Bills visible by default");
-    assert.equal(await page.locator('.tab[data-view="partywise"]').isVisible(), true, "Party-wise visible by default");
+    assert.equal(await page.locator("#inwardTabs").isVisible(), false, "Inward waits for Full app");
     assert.equal(await page.locator('.tab[data-view="import"]').isVisible(), true, "Import Excel visible by default");
 
     // Open Settings → Data & backup.

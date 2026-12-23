@@ -56,7 +56,7 @@ const entries = [
     const stockIds = () => page.locator("#partyTable tr.from-stock td:first-child").evaluateAll((cells) => cells.map((td) => Number(td.textContent)).sort((a, b) => a - b));
     const stat = (label) => page.locator("#partyTotals .stat").filter({ has: page.locator(".stat-label", { hasText: new RegExp(`^${label}:`) }) });
 
-    await page.goto(BASE);
+    await require("./full-workspace")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.locator('[data-view="partywise"]').click();
 

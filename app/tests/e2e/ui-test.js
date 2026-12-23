@@ -25,7 +25,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   page.on("response", (r) => r.status() >= 400 && badResponses.push(`${r.status()} ${r.request().method()} ${r.url().replace(BASE, "")}`));
   page.on("dialog", (d) => { consoleErrors.push(`unexpected dialog: ${d.message()}`); d.dismiss(); });
 
-  await page.goto(BASE);
+  await require("./full-workspace")(page, BASE);
   await page.waitForFunction(() => document.getElementById("inwardNo").value !== "");
   await page.waitForFunction(() => document.activeElement.id === "party", null, { timeout: 3000 }).catch(() => {});
   check("starts focused on PARTY", await page.evaluate(() => document.activeElement.id === "party"));
@@ -129,7 +129,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   await page.keyboard.press("Escape");
 
   // Register view: imported data, colours and search.
-  await page.click(".tab[data-view=register]");
+  await page.click("#inwardTabs [data-view=register]");
   await chooseDropdown(page.locator("#registerViewMonth"), "2026-10");
   await page.waitForFunction(() => document.getElementById("registerCount").textContent.startsWith("985"));
   check("register shows all 985 October rows", (await page.textContent("#registerCount")) === "985 of 985 entries");
@@ -257,7 +257,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   check("flagged inward numbers (182: SHORT THAN 4461 > THAN 55)", JSON.stringify(flagged.sort((a, b) => a - b)) === JSON.stringify(["76", "182", "502", "827", "861", "919"]), flagged.join(","));
 
   // Party-wise view.
-  await page.click(".tab[data-view=partywise]");
+  await page.click("#inwardTabs [data-view=partywise]");
   await chooseDropdown(page.locator("#partyViewMonth"), "2026-10");
   await page.fill("#partyFilter", bigSearch);
   await page.keyboard.press("Enter");
@@ -289,7 +289,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
 
   // Clicking from Register switches to the edit form.
   const dateBeforeCorrection = await page.inputValue("#entryDate");
-  await page.click(".tab[data-view=register]");
+  await page.click("#inwardTabs [data-view=register]");
   await page.click('#registerFilters [data-filter="warning"]');
   await page.waitForFunction(() => document.getElementById("registerCount").textContent === "985 of 985 entries");
   await page.click("#registerTable tbody tr:first-child td.inward");
@@ -302,7 +302,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   check("footer names the data folder and both files", (await page.textContent("#appInfo")).includes("mph-data.db + config file mph-config.json"), await page.textContent("#appInfo"));
 
   // An all-zero slip asks first, can be taken back, and then saves without a finish.
-  await page.click(".tab[data-view=entry]");
+  await page.click("#inwardTabs [data-view=entry]");
   await page.fill("#party", BIG);
   await page.fill("#designNo", "INW 983");
   await page.fill("#than", "0");
@@ -326,7 +326,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
     && (await page.$eval("#recentTable tbody tr:first-child", (r) => r.classList.contains("allZero") && !r.classList.contains("has-warning"))), await page.textContent("#toasts"));
 
   await page.screenshot({ path: "/tmp/mph-ui-entry.png" });
-  await page.click(".tab[data-view=register]");
+  await page.click("#inwardTabs [data-view=register]");
   // The Register Month is a multi-select: only tick October if an earlier step has not already.
   if (!(await page.locator("#registerViewMonth").evaluate((control) => control.values)).includes("2026-10")) await chooseDropdown(page.locator("#registerViewMonth"), "2026-10");
   await page.waitForTimeout(300);

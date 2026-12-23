@@ -45,7 +45,7 @@ async function seed() {
     await page.clock.install({ time: new Date("2026-11-21T12:00:00") });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(BASE);
+    await require("./full-workspace")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
 
     // New Aawak: the next number is offered and the slips show while typing.
@@ -109,7 +109,7 @@ async function seed() {
     await page.locator("#view-aawak.active #aawak-register.active").waitFor();
 
     // Inward register: the Aawak column links back; a slip with no Aawak says so.
-    await page.locator('[data-view="register"]').click();
+    await page.locator('[data-view="inward"]').click();
     await page.locator("#registerSearch").fill(PARTY);
     const inward = page.locator("#registerTable tbody tr");
     await inward.nth(1).waitFor();
@@ -144,7 +144,7 @@ async function seed() {
     await notNeeded.waitFor();
     await notNeeded.click();
     await notNeeded.waitFor({ state: "detached" });
-    await page.locator('[data-view="register"]').click();
+    await page.locator('[data-view="inward"]').click();
     await page.locator("#registerSearch").fill(PARTY);
     await inward.nth(1).waitFor();
     assert.equal(await (await cellOf(503)).textContent(), "No Aawak found");

@@ -53,14 +53,14 @@ async function loadFullMasters() {
 }
 
 async function showMasters() {
-  await loadFullMasters();
-  renderPartyMasters();
-  renderSisterGroups();
-  renderStyles();
-  renderFinishMasters();
-  renderGroupMasters();
-  renderColors();
-  if (typeof renderLorryMasters === "function") await renderLorryMasters();
+  const active = document.querySelector("#view-masters .subview.active");
+  await subviewHandlers[active.id]();
+}
+
+function activeField(input, label = "Active") {
+  const control = checkbox(input, label);
+  control.classList.add("active-field");
+  return control;
 }
 
 function input(id, value, props = {}) {

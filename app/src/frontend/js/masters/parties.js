@@ -24,19 +24,21 @@ function renderPartyMasters() {
     const hay = normalize([p.name, p.gstin, p.address, p.state, p.billingStyle, p.sisterGroup].join(" "));
     return tokens.every((t) => hay.includes(t));
   });
-  const head = el("thead", {}, [el("tr", {}, ["PARTY", "ACTIVE", "ADDRESS", "STATE", "GSTIN", "DISC %", "BILLING STYLE", "RATES", "ENTRIES", "CHECK"].map((h) => el("th", { text: h })))]);
+  const head = el("thead", {}, [el("tr", {}, ["PARTY", "STATUS", "GSTIN", "BILLING STYLE", "DISC %", "RATES", "ENTRIES", "CHECK", ""].map((h) => el("th", { text: h })))]);
   const body = el("tbody", {}, list.map((p) => {
     const tr = el("tr", { class: `${p.active ? "" : "inactive"} ${p.name === mastersState.editingParty ? "selected" : ""}`, "data-party": p.name }, [
-      el("td", { class: "left party-name", text: p.name }),
-      el("td", { text: p.active ? "Yes" : "No" }),
-      el("td", { class: "left", text: p.address }),
-      el("td", { class: "left", text: p.state }),
-      el("td", { class: p.gstin && p.problems.includes("GSTIN is not valid") ? "bad" : "", text: p.gstin }),
-      el("td", { class: "num", text: p.discount ?? "" }),
+      el("td", { class: "left party-name wrap" }, [
+        el("strong", { text: p.name }),
+        el("span", { class: "party-location", text: [p.address, p.state].filter(Boolean).join(", ") }),
+      ]),
+      el("td", {}, [el("span", { class: `master-status ${p.active ? "on" : "off"}`, text: p.active ? "Active" : "Inactive" })]),
+      el("td", { class: p.gstin && p.problems.includes("GSTIN is not valid") ? "bad" : "", text: p.gstin || "—" }),
       el("td", { class: "left wrap", text: partyStyleText(p) }),
+      el("td", { class: "num", text: p.discount == null ? "—" : `${num(p.discount)}%` }),
       el("td", { class: "num", text: num(Object.keys(p.rates).length) }),
       el("td", { class: "num", text: num(p.entries) }),
       el("td", { class: "left bad wrap", text: p.problems.join(", ") }),
+      el("td", {}, [el("button", { type: "button", class: "secondary small", text: "Edit", "aria-label": `Edit ${p.name}` })]),
     ]);
     tr.querySelector(".party-name").style.color = cssColor(p.color);
     tr.addEventListener("click", () => openPartyForm(p));

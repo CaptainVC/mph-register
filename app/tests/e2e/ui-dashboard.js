@@ -25,7 +25,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
     await page.waitForSelector(`.dash-tab.active[data-section=${name}]`);
   };
 
-  await page.goto(BASE);
+  await require("./full-workspace")(page, BASE);
   await page.waitForFunction(() => document.getElementById("inwardNo").value !== "");
   await page.evaluate(async () => {
     const s = await api("/api/settings");
@@ -85,7 +85,8 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   const party = (await page.evaluate(() => state.masters.parties.find((p) => p.active).name));
   const finish = (await page.evaluate(() => state.masters.finishes.find((x) => x.active).name));
   const today = await page.evaluate(() => todayIso());
-  await page.click(".tab[data-view=entry]");
+  await page.click(".tab[data-view=inward]");
+  await page.click("#inwardTabs [data-view=entry]");
   await page.fill("#entryDate", today);
   await page.fill("#party", party);
   await page.fill("#than", "37");

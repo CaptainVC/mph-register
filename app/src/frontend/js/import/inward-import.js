@@ -109,6 +109,9 @@ function renderReport(report) {
     ...(report.changes.length ? [el("button", { type: "button", class: "secondary", id: "showImportUpdated", text: "Show updated entries in the Register",
       onclick: () => showImportInRegister("importUpdated", report.registerMonth).catch(showFatal) })] : []),
   ] : [];
+  if ((report.imported || report.upToDate) && state.info.showBills !== false) {
+    actions.unshift(el("button", { type: "button", text: "Make bills", onclick: () => startBillingMonth(report.registerMonth) }));
+  }
 
   const kpis = [
     report.errors.length ? { label: "Must fix (Errors)", value: report.errors.length, tone: "err", jumpTo: "importErrorsBucket" } : null,
@@ -292,7 +295,7 @@ $("runImport").addEventListener("click", async () => {
       if (report.imported) {
         state.entriesCache.clear();
         try {
-          await Promise.all([loadMasters(), refreshInfo(), fillMonthSelect($("registerViewMonth"), true), fillMonthSelect($("partyViewMonth"), true)]);
+          await Promise.all([loadMasters(), refreshInfo()]);
         } catch (error) {
           importRefreshError($("importResult"), error);
         }

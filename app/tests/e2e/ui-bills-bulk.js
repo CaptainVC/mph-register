@@ -58,7 +58,7 @@ const bill = (serial, extra = {}) => ({
     await page.goto(BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.locator('[data-view="bills"]').click();
-    await page.locator('#view-bills [data-sub="saved"]').click();
+    await page.locator('[data-view="saved"]').click();
     await page.waitForSelector('#invoiceTable tr[data-id="15"]');
     assert.equal(await page.locator("#undoSelected").count(), 0, "only one Cancel button is shown");
     assert.equal(await cancelBtn.isDisabled(), true);

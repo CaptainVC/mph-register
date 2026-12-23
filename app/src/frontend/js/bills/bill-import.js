@@ -431,4 +431,7 @@ subviewHandlers["bills-make"] = () => {
   clearBillCache();
   return refreshToBill();
 };
-subviewHandlers["bills-saved"] = () => refreshInvoices();
+subviewHandlers["bills-saved"] = () => {
+  billCache.prefetch++;
+  return refreshInvoices();
+};

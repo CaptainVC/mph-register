@@ -28,7 +28,7 @@ const entries = [entry(1, "ABC"), entry(2, "THOMAS MILLS")];
       masters.parties = [...masters.parties.filter((p) => p.name !== "THOMAS MILLS"), { name: "THOMAS MILLS", active: true }];
       route.fulfill({ json: masters });
     });
-    await page.goto(BASE);
+    await require("./full-workspace")(page, BASE);
     await page.waitForFunction(() => document.activeElement.id === "party");
     await page.locator('[data-view="partywise"]').click();
     const partyRows = page.locator("#partyTable tr.group");

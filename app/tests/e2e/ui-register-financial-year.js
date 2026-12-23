@@ -24,7 +24,7 @@ const entry = (id, month, than, extra = {}) => ({
     await page.route("**/api/info", async (route) => {
       const response = await route.fetch();
       const info = await response.json();
-      await route.fulfill({ response, json: { ...info, language } });
+      await route.fulfill({ response, json: { ...info, fullWorkspace: true, showNewEntry: true, language } });
     });
     let entries = [
       entry(1, "2025-03", 10),

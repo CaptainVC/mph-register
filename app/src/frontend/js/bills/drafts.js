@@ -11,7 +11,8 @@ function billGrid(doc, onChange, { readOnly = false, moveControl } = {}) {
   const calculatedCells = [];
 
   function cellInput(line, key, type = "text") {
-    const input = el("input", { type, class: `g-${key}`, ...(key === "finish" ? { "aria-label": "Finish" } : {}) });
+    const label = { finish: "Finish", gpn: "G.P.N.", dn: "D.N.", lot: "LOT NO.", qty: "THAN", rate: "RATE" };
+    const input = el("input", { type, class: `g-${key}`, "aria-label": label[key] });
     input.value = line[key] ?? "";
     input.disabled = readOnly;
     const container = key === "finish" ? el("div", { class: "combo" }, [input]) : null;
@@ -390,9 +391,16 @@ function renderDrafts() {
   }
 
   area.replaceChildren();
-  area.append(el("p", { class: "muted draft-move-hint", text: "Use Move… to send a row to another draft or start a new bill." }));
+  $("draftJumps").replaceChildren();
   drafts.forEach((doc, i) => {
     const title = el("h2", { tabindex: "-1" });
+    if (drafts.length > 1) $("draftJumps").append(el("button", {
+      type: "button", class: "secondary small", text: `Bill ${i + 1}`,
+      onclick: () => {
+        title.scrollIntoView({ block: "start" });
+        title.focus({ preventScroll: true });
+      },
+    }));
     const total = el("span");
     const recipient = recipients.length > 1 ? dropdownOf(recipients.map((name) => [name, name]), doc.party) : null;
     if (recipient) {
@@ -459,7 +467,8 @@ function renderDrafts() {
     const discountField = billDiscountField(doc, i, () => calculations.set(doc, recompute(false)));
     const dateFields = billDateFields(doc, i);
     numberFields.push(numberField);
-    area.append(el("section", { class: "card draft" }, [title, numberField.node, discountField, dateFields, grid.node]));
+    const details = el("div", { class: "draft-details" }, [numberField.node, discountField, dateFields]);
+    area.append(el("section", { class: "card draft" }, [title, details, grid.node]));
   });
   area.scrollTop = scrollTop;
   showBillStage(drafts.length ? "preview" : "entries");
@@ -479,7 +488,7 @@ $("saveBills").addEventListener("click", async () => {
     setBillMessage("Bill period 'to' date is before the 'from' date.", "err");
     return;
   }
-  const navigation = [...document.querySelectorAll("#billMonth, #billDate, #periodFrom, #periodTo, #billParty, #toBillList button, #discardBills")].map((node) => [node, node.disabled]);
+  const navigation = [...document.querySelectorAll("#billFinancialYear, #billMonth, #billDate, #periodFrom, #periodTo, #billParty, #toBillList button, #discardBills")].map((node) => [node, node.disabled]);
   navigation.forEach(([node]) => { node.disabled = true; });
   $("draftArea").inert = true;
   $("saveBills").disabled = true;
@@ -499,11 +508,17 @@ $("saveBills").addEventListener("click", async () => {
     setBillMessage(`Saved ✓ ${saved.map((s) => s.invoiceNo).join(", ")}`, "ok");
     $("draftArea").replaceChildren(el("div", { class: "report ok" }, [
       el("h2", { text: `Saved ${saved.length} bill(s)` }),
-      el("ul", {}, saved.map((s) => el("li", { text: `${s.invoiceNo} — ${s.partyName} — ${num(s.than)} THAN — ${rupees(s.total)}` }))),
-      el("button", { type: "button", id: "printSaved", text: "Print these bills", onclick: () => openPrint(ids) }),
-      el("button", { type: "button", class: "secondary", id: "pdfSaved", text: "Save as PDF", onclick: (e) => downloadPdf(saved.map((s) => s.id), e.currentTarget) }),
-      el("button", { type: "button", class: "secondary", id: "excelSaved", text: "Export to Excel…", onclick: () => openExcelExport(saved) }),
+      el("div", { class: "output-actions" }, [
+        el("button", { type: "button", id: "pdfSaved", text: "Save as PDF", onclick: (e) => downloadPdf(saved.map((s) => s.id), e.currentTarget) }),
+        el("button", { type: "button", class: "secondary", id: "excelSaved", text: "Export to Excel…", onclick: () => openExcelExport(saved) }),
+        el("button", { type: "button", class: "secondary", id: "printSaved", text: "Print these bills", onclick: () => openPrint(ids) }),
+      ]),
+      el("ul", { class: "bill-receipt", "data-no-i18n": "all" }, saved.map((s) => el("li", {}, [
+        el("strong", { text: s.invoiceNo }), el("span", { text: s.partyName }),
+        el("span", { text: `${num(s.than)} THAN` }), el("strong", { text: rupees(s.total) }),
+      ]))),
     ]));
+    $("draftArea").scrollTop = 0;
     $("billSelectedCount").textContent = `Saved ${saved.length} bill(s)`;
     $("billSelectedThan").textContent = `${num(saved.reduce((sum, doc) => sum + doc.than, 0))} THAN`;
     showBillStage("saved");

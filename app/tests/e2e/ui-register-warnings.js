@@ -38,7 +38,7 @@ async function checkExpandableCell(cell) {
     });
     await page.route("**/api/months", (route) => route.fulfill({ json: [{ month: "2026-11", entries: 1 }] }));
     await page.route("**/api/partywise?**", (route) => route.fulfill({ json: [entry] }));
-    await page.goto(BASE);
+    await require("./full-workspace")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
 
     await page.locator('[data-view="register"]').click();

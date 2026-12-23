@@ -47,7 +47,7 @@ async function seed() {
     await page.clock.install({ time: new Date("2026-11-21T12:00:00") });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(BASE);
+    await require("./full-workspace")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.locator('[data-view="bills"]').click();
     await page.locator("#toBillList .party-choice", { hasText: PARTY }).click();
@@ -132,7 +132,11 @@ async function seed() {
     // A new party and its rates are saved in one operation; duplicate finishes are rejected.
     await page.locator("#addParty").click();
     await page.locator("#pf-name").fill("REFRESH NEW PARTY");
+    await page.locator("#pf-active").uncheck();
+    assert.equal(await page.locator("#pf-name").inputValue(), "REFRESH NEW PARTY", "changing Active does not submit the form");
     await chooseDropdown(page.locator("#pf-style"), "REFRESH STYLE");
+    await page.locator(".party-shortcuts button", { hasText: "Rates" }).click();
+    assert.equal(await page.locator("#pf-rates h3").evaluate((h) => h === document.activeElement), true);
     for (let i = 0; i < 2; i++) {
       await page.locator("#addRate").click();
       await chooseDropdown(page.locator("#rateTable .rate-finish").last(), FINISH);
@@ -149,10 +153,11 @@ async function seed() {
     await page.waitForFunction(() => document.querySelector("#partyForm").dataset.dirty === "");
     const newParty = (await call("/api/masters/full")).parties.find((p) => p.name === "REFRESH NEW PARTY");
     assert.deepEqual(newParty.rates, { [FINISH]: 50 });
+    assert.equal(newParty.active, false);
     await page.locator("#partyDrawer .drawer-head button").click();
 
     // A changed configuration invalidates the register's cached entry display too.
-    await page.locator('[data-view="register"]').click();
+    await page.locator('[data-view="inward"]').click();
     await page.locator("#registerSearch").fill("9701");
     await page.locator("#registerTable tbody tr").first().waitFor();
     assert.doesNotMatch(await page.locator("#registerTable tbody tr").first().textContent(), /No bill needed/);
@@ -165,7 +170,7 @@ async function seed() {
     ]);
     await page.waitForFunction(() => document.querySelector("#partyForm").dataset.dirty === "");
     await page.locator("#partyDrawer .drawer-head button").click();
-    await page.locator('[data-view="register"]').click();
+    await page.locator('[data-view="inward"]').click();
     await page.waitForFunction(() => document.querySelector("#registerTable tbody tr")?.textContent.includes("No bill needed"));
     await page.locator('[data-view="bills"]').click();
     await page.waitForFunction(() => document.querySelector("#candidateHead .bill-party-alert")?.textContent.includes("No bill needed"));

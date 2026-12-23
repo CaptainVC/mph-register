@@ -10,9 +10,28 @@ label { display: block; }
 .fields.cols-4 { --cols: 4; }
 .fields .span-2 { grid-column: span 2; }
 .fields .span-all { grid-column: 1 / -1; }
-.checks { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; }
 .check { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; cursor: pointer; min-height: 28px; color: var(--text); }
-.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+.check input[type=checkbox], .check input[type=radio], #excelBills input[type=checkbox] {
+  width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--primary); cursor: pointer;
+}
+.checks > .check, .check.active-field, .toolbar > .check {
+  border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 6px 10px; min-height: var(--control-h); background: var(--panel);
+}
+.check.active-field { align-self: end; font-weight: 600; }
+.checks > .check:has(:checked), .toolbar > .check:has(:checked) { background: var(--accent-soft); border-color: var(--accent); }
+.check.active-field:has(:checked), .master-status.on { color: var(--ok); background: var(--ok-soft); border-color: var(--ok); }
+.check.active-field:not(:has(:checked)), .master-status.off { color: var(--warn); background: var(--warn-soft); }
+.check:has(:disabled) { color: var(--muted); cursor: not-allowed; }
+.check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.field .hint, .style-box { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .fields.cols-3, .fields.cols-4 { --cols: 2; }
+}
+@media (max-width: 520px) {
+  .fields, .fields.cols-3, .fields.cols-4 { --cols: 1; }
+  .fields .span-2 { grid-column: 1 / -1; }
+}
 input, [data-dropdown], textarea {
   font-family: var(--font-data); font-size: 16px; height: var(--control-h); padding: 0 11px; width: 100%; min-width: 0;
   border: 1px solid var(--input-border); border-radius: var(--radius-sm); background: var(--input-bg); color: var(--text);

@@ -14,6 +14,24 @@
 
 .import-form { display: flex; gap: 10px 12px; align-items: flex-end; flex-wrap: wrap; }
 .import-form .field { min-width: 240px; }
+#import-inward .import-form {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(470px, 1fr); gap: 16px; align-items: stretch;
+  padding-top: 16px; border-top: 1px solid var(--line);
+}
+#import-inward .import-card { max-width: 1150px; }
+#import-inward :is(.import-source, .import-period) { padding: 16px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); }
+#import-inward .import-source { gap: 8px; }
+#import-inward .import-source:focus-within { border-color: var(--primary); }
+#import-inward .import-period { gap: 8px 14px; }
+#import-inward label { font-size: 15px; }
+#import-inward .import-form .actions { justify-content: center; }
+#import-inward .field { min-width: 0; }
+#import-inward .actions { grid-column: 1 / -1; }
+#import-inward .actions button { min-width: 124px; }
+#import-inward .import-form:has(#runImport:enabled) #previewImport { background: var(--panel); color: var(--heading); border-color: var(--line); }
+@media (max-width: 810px) {
+  #import-inward .import-form { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Report container: no inner vertical scrollboxes so only the view scrolls. */
 .report {
@@ -25,6 +43,8 @@
 .report.err { border-top: 4px solid var(--err); }
 .report.info { border-top: 4px solid var(--accent); }
 .report-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.report-actions button { white-space: normal; height: auto; min-height: var(--control-h); }
+#excelResult td.left { max-width: 260px; white-space: normal; overflow-wrap: anywhere; }
 
 /* Loading indicator while checking/importing a workbook */
 .ir-busy {

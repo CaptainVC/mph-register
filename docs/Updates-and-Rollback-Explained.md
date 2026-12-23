@@ -41,6 +41,17 @@ through the update button. For a new or reset laptop:
    Updates the app downloads itself normally do not ask this again.
 4. Make a desktop shortcut, and check **Menu → App version**.
 
+From 0.13.0 the app starts in **Billing**. Use **Import inward** to check and import an inward workbook, then
+**Make bills** to open that month. Choose a party, check the ticked entries and click **Review bills**. Only
+**Save and number** assigns bill numbers. After saving, choose **Save as PDF**, **Export to Excel** or **Print**.
+In **Saved bills**, tick individual bills for output or leave everything unticked to use the displayed list.
+Cancelled bills are excluded. **Clear selection** also clears ticks outside the current filter.
+
+**Menu → Workspace → Full app** restores **Inward → Register** and **Party-wise** plus other enabled screens
+and imports. To add **New Entry** under **Inward**, turn it on separately in **Menu → Settings → Features**
+and save settings. You can still correct an existing entry by clicking its inward number. Switching back to
+**Billing** hides Inward without deleting data or changing feature choices. The config file remembers the workspace.
+
 ---
 
 ## 3. Sending him an update (what you do)

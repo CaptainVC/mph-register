@@ -176,6 +176,10 @@ $("openDeletedEntries").addEventListener("click", () => showDeletedEntries().cat
 
 $("entryForm").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!state.editing && !state.info.showNewEntry) {
+    await switchView("register");
+    return;
+  }
   partyCombo.canonical();
   finishCombo.canonical();
   // Ctrl+S in LOT N. or D.N. saves before the box's change event.

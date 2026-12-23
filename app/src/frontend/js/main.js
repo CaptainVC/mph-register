@@ -6,8 +6,9 @@ async function start() {
   try {
     await Promise.all([refreshInfo(), loadMasters()]);
     $("importMonth").value = "";
-    await Promise.all([resetForm({ keepDate: false }), refreshRecent()]);
-    $("party").focus();
+    const home = workspaceHome(state.info);
+    await switchView(home);
+    if (home === "entry") $("party").focus();
     requestAnimationFrame(() => document.documentElement.classList.add("ready"));
     renderUpdateMenu();
     announceUpdate(state.info);
@@ -16,6 +17,10 @@ async function start() {
   } catch (error) {
     showFatal(error);
   }
+}
+
+async function prepareEntry() {
+  if (!$("entryDate").value) await Promise.all([resetForm({ keepDate: false }), refreshRecent()]);
 }
 
 start();

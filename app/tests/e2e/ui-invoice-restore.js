@@ -37,7 +37,7 @@ const bill = {
     await page.goto(BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.locator('[data-view="bills"]').click();
-    await page.locator('#view-bills [data-sub="saved"]').click();
+    await page.locator('[data-view="saved"]').click();
     await page.locator('#invoiceTable tr[data-id="1"]').click();
 
     await page.waitForSelector("#invoiceDrawer[open] #ie-restore:disabled");
