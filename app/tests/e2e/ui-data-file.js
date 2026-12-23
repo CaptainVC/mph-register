@@ -43,7 +43,7 @@ async function seed() {
   await seed();
   const browser = await chromium.launch({ channel: process.env.MPH_BROWSER_CHANNEL || "msedge", headless: true });
   try {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 950 }, acceptDownloads: true });
+    const context = await browser.newContext({ viewport: { width: 1440, height: 950 }, acceptDownloads: true, colorScheme: "dark" });
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -59,17 +59,51 @@ async function seed() {
     assert.deepEqual(await page.locator("#inwardTabs button:visible").allTextContents(), ["Register", "Party-wise"]);
     assert.equal(await page.locator('.tab[data-view="import"]').isVisible(), true, "Import Excel visible by default");
 
-    // Open Settings → Data & backup.
+    // Theme choices default to light, save across reloads, and restore the last choice on an error.
     await page.locator("#menuToggle").click();
     assert.equal(await page.locator("#workspaceSwitch, #quickThemeToggle").count(), 0);
-    await page.locator("#themeSwitch").check();
-    await page.locator("#themeSwitch:enabled").waitFor();
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+    assert.equal(await page.locator("#themeLight").getAttribute("aria-pressed"), "true");
+    assert.equal(await page.locator("#themeDark").getAttribute("aria-pressed"), "false");
+    await page.locator("#themeDark").click();
+    await page.locator("#themeDark:enabled").waitFor();
+    assert.equal(await page.locator("#themeLight").getAttribute("aria-pressed"), "false");
+    assert.equal(await page.locator("#themeDark").getAttribute("aria-pressed"), "true");
+    assert.equal((await call("/api/settings")).display.theme, "dark");
+    await page.reload();
+    await page.locator("html.ready").waitFor();
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+    await page.evaluate(() => localStorage.removeItem("mph-theme"));
     await page.reload();
     await page.locator("html.ready").waitFor();
     assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
     await page.locator("#menuToggle").click();
-    await page.locator("#themeSwitch").uncheck();
-    await page.locator("#themeSwitch:enabled").waitFor();
+    assert.equal(await page.locator("#themeDark").getAttribute("aria-pressed"), "true");
+    await page.route("**/api/settings", async (route) => {
+      if (route.request().method() === "PUT") await route.fulfill({ status: 500, body: "Save failed" });
+      else await route.continue();
+    });
+    await page.locator("#themeLight").click();
+    await page.locator("#themeLight:enabled").waitFor();
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+    assert.equal(await page.locator("#themeDark").getAttribute("aria-pressed"), "true");
+    assert.equal(await page.locator("#themeLight").getAttribute("aria-pressed"), "false");
+    assert.ok((await page.locator("#toasts").textContent()).includes("Could not save the dark mode choice"));
+    await page.unroute("**/api/settings");
+    await page.locator("#themeLight").focus();
+    await page.locator("#themeLight").press("Space");
+    await page.locator("#themeLight:enabled").waitFor();
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+    assert.equal((await call("/api/settings")).display.theme, "light");
+    for (const [button, lang] of [["#langHi", "hi"], ["#langEn", "en"]]) {
+      await Promise.all([
+        page.waitForResponse((response) => response.url().endsWith("/api/settings") && response.request().method() === "PUT"),
+        page.locator(button).click(),
+      ]);
+      if (lang === "hi") assert.equal(await page.locator("#themeLight").textContent(), "☀ लाइट");
+    }
+
+    // Open Settings → Data & backup.
     await page.locator("#menuSettings").click();
     await page.locator("#set-data-file").waitFor();
     assert.equal(await page.locator("#display-theme").count(), 0);
