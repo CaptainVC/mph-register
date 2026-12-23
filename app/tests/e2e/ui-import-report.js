@@ -87,7 +87,7 @@ const billMixedReport = {
     await page.route("**/api/billing/import", (route) => route.fulfill({ json: billMixedReport }));
     await page.route("**/api/months", (route) => route.fulfill({ json: [{ month: "2026-10", entries: 10 }] }));
 
-    await require("./full-workspace")(page, BASE);
+    await require("./with-new-entry")(page, BASE);
     await page.waitForFunction(() => document.activeElement.id === "party");
     await page.locator('[data-view="import"]').click();
 

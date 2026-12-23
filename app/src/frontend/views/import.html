@@ -1,7 +1,7 @@
 <section id="view-import" class="view fit">
   <nav class="subtabs" data-group="import">
-    <button class="subtab active" data-sub="inward">Inward register</button>
-    <button class="subtab" data-sub="bills">Bills</button>
+    <button class="subtab active" data-sub="inward" aria-pressed="true">Import inward</button>
+    <button class="subtab" data-sub="bills" aria-pressed="false">Import bill</button>
     <button class="subtab hidden" data-sub="aawak">Aawak</button>
   </nav>
 
@@ -12,15 +12,15 @@
           <h1>Import inward from Excel</h1>
           <p class="muted">Check the file first. Import saves the entries here and leaves your Excel file unchanged.</p>
         </div>
-        <details class="import-help">
-          <summary>How updating an existing month works</summary>
+        <button type="button" id="inwardHelpButton" class="secondary import-help" popovertarget="inwardHelp">How updating an existing month works</button>
+        <aside id="inwardHelp" class="import-help-panel" popover aria-labelledby="inwardHelpButton">
           <ul>
             <li>New rows in Excel are added.</li>
             <li>Changes made in Excel since the last import are applied.</li>
             <li>Changes you made in the app are kept safe.</li>
             <li>Rows removed from Excel are removed here (billed entries are never removed).</li>
           </ul>
-        </details>
+        </aside>
       </div>
       <div class="import-form">
         <div class="field import-source">
@@ -50,14 +50,14 @@
           <h1>Import an Aawak workbook</h1>
           <p class="muted">Reads the <b data-no-i18n="all">Main</b> sheet of the gate's monthly Aawak workbook (and its hidden <b data-no-i18n="all">Details</b> lists). Your Excel file is never changed, and a backup is taken first.</p>
         </div>
-        <details class="import-help">
-          <summary>How updating an Aawak month works</summary>
+        <button type="button" id="aawakHelpButton" class="secondary import-help" popovertarget="aawakHelp">How updating an Aawak month works</button>
+        <aside id="aawakHelp" class="import-help-panel" popover aria-labelledby="aawakHelpButton">
           <ul>
             <li>Rows are matched by Aawak NO so you can re-import newer copies anytime.</li>
             <li>New rows are added and workbook changes are applied; edits made in the app stay safe.</li>
             <li>Each row is linked to its inward slips automatically.</li>
           </ul>
-        </details>
+        </aside>
       </div>
       <div class="import-form">
         <div class="field"><label for="aawakImportFile">Workbook (.xlsm / .xlsx)</label><input id="aawakImportFile" type="file" accept=".xlsm,.xlsx,.xls"></div>

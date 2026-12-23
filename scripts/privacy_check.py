@@ -11,7 +11,7 @@ Two layers of checks:
     They cover the firm's details, party names, addresses, GSTINs, phone and bank numbers.
 
 Usage (the hooks in .githooks run it; scripts/setup-repo.sh turns them on):
-  privacy_check.py                   every tracked file in the working tree
+  privacy_check.py                   tracked and non-ignored new files in all local worktrees
   privacy_check.py --staged          the staged files (pre-commit)
   privacy_check.py --message FILE    a commit message (commit-msg)
   privacy_check.py --commits RANGE   every commit in RANGE: message and changed files (pre-push, CI)
@@ -38,7 +38,6 @@ CONFIG_DIR = Path(os.environ.get("MPH_PRIVACY_DIR") or Path.home() / ".config" /
 CACHE_FILE = CONFIG_DIR / "workbook-terms.txt"
 NAMES_CACHE_FILE = CONFIG_DIR / "workbook-names.txt"
 EXTRA_FILE = CONFIG_DIR / "extra-terms.txt"
-IN_CI = os.environ.get("CI") == "true"
 
 # Binary files that may be committed: the frozen synthetic v0.4 fixture (its text is checked too), the fonts and the app icon.
 ALLOWED_BINARIES = (
@@ -400,24 +399,18 @@ class Scanner:
     def __init__(self) -> None:
         self.private, self.sources = load_private_terms()
         self.problems: list[str] = []
+        self.prefix = ""
 
     def report(self, where: str, what: str) -> None:
-        self.problems.append(f"  {where}: {what}")
-
-    def mask(self, text: str) -> str:
-        return text[:2] + "…" if IN_CI else text
+        self.problems.append(f"  {self.prefix}{where}: {what}")
 
     def scan_text(self, where: str, text: str) -> None:
         for number, line in enumerate(text.splitlines(), 1):
             for finding in generic_findings(line):
                 self.report(f"{where}:{number}", finding)
             phrases, codes = self.private
-            hits = {m.group(0) for m in phrases.finditer(line)} if phrases else set()
-            if codes:
-                hits |= {m.group(0) for m in codes.finditer(line)}
-                hits |= {m.group(0) for m in codes.finditer(re.sub(r"[\s\-]", "", line))}
-            for term in sorted(hits):
-                self.report(f"{where}:{number}", f"private term '{self.mask(term)}' (real firm or party data)")
+            if (phrases and phrases.search(line)) or (codes and (codes.search(line) or codes.search(re.sub(r"[\s\-]", "", line)))):
+                self.report(f"{where}:{number}", "private term (real firm or party data)")
 
     def scan_file(self, path: str, data: bytes) -> None:
         self.scan_text(f"{path} (file name)", path)
@@ -478,6 +471,27 @@ def git(*args: str) -> bytes:
     return subprocess.run(["git", *args], capture_output=True, check=True).stdout
 
 
+def scan_worktrees(scanner: Scanner) -> int:
+    # A clean task branch says nothing about an unstaged edit in a sibling checkout.
+    count = 0
+    for record in git("worktree", "list", "--porcelain", "-z").split(b"\0\0"):
+        fields = record.split(b"\0")
+        if not fields[0] or b"bare" in fields or any(field.startswith(b"prunable") for field in fields):
+            continue
+        root = Path(os.fsdecode(fields[0].removeprefix(b"worktree "))).resolve()
+        count += 1
+        scanner.prefix = f"[{root.name}] "
+        names = git("-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+        for raw in filter(None, names.split(b"\0")):
+            name = os.fsdecode(raw)
+            path = root / name
+            if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(root):
+                continue
+            scanner.scan_file(name, path.read_bytes())
+    scanner.prefix = ""
+    return count
+
+
 def blob_reader():
     process = subprocess.Popen(["git", "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 
@@ -512,6 +526,9 @@ def main() -> int:
         args.message = str(Path(args.message).resolve())
     os.chdir(git("rev-parse", "--show-toplevel").decode().strip())
     scanner = Scanner()
+    if not any((args.message, args.text is not None, args.staged, args.commits, args.tree)):
+        count = scan_worktrees(scanner)
+        return scanner.finish(f"local worktree scan ({count} checked)")
     read = blob_reader()
     if args.message:
         text = Path(args.message).read_text(encoding="utf-8", errors="replace")
@@ -539,16 +556,12 @@ def main() -> int:
                     scanner.scan_file(name, data)
         return scanner.finish(f"{len(commits)} commit(s)")
     rev = args.tree
-    names = git(*(["ls-tree", "-r", "--name-only", "-z", rev] if rev else ["ls-files", "-z"])).decode().split("\0")
+    names = git("ls-tree", "-r", "--name-only", "-z", rev).decode().split("\0")
     for name in filter(None, names):
-        if rev:
-            data = read(f"{rev}:{name}")
-        else:
-            path = Path(name)
-            data = path.read_bytes() if path.is_file() else None
+        data = read(f"{rev}:{name}")
         if data is not None:
             scanner.scan_file(name, data)
-    return scanner.finish(f"the tree at {rev}" if rev else "the working tree")
+    return scanner.finish(f"the tree at {rev}")
 
 
 if __name__ == "__main__":

@@ -37,7 +37,7 @@ body[data-bills-sub="saved"] #billSteps { display: none; }
 .review-heading .muted { margin-left: auto; }
 #draftJumps { display: flex; gap: 6px; overflow-x: auto; }
 #draftJumps:empty { display: none; }
-body[data-workspace="billing"] #bills-make[data-stage="preview"] .bill-date-card { display: none; }
+#bills-make[data-stage="preview"] .bill-date-card { display: none; }
 .bill-date-fields .field { min-width: 0; }
 .bill-date-fields input, .bill-date-fields [data-dropdown] { height: 42px; font-size: 16px; }
 .bill-date-fields [data-dropdown] { --select-pad: 30px; --select-arrow-gap: 8px; }

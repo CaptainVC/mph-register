@@ -54,7 +54,7 @@ const row = (b, status, extra = {}) => ({
     await page.goto(BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.locator('[data-view="bills"]').click();
-    await page.locator('[data-view="saved"]').click();
+    await page.locator('#view-bills [data-sub="saved"]').click();
     await page.waitForFunction(() => document.querySelectorAll("#invoiceTable tbody tr").length === 4);
     const excelColumn = await page.locator("#invoiceTable tbody tr td:last-child").allTextContents();
     assert.deepEqual(excelColumn, ["", "Changed since written", "From Excel", ""]);

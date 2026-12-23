@@ -33,7 +33,7 @@ const entries = [
       { month: "2026-10", entries: entries.length },
       { month: "2026-11", entries: entries.length },
     ] }));
-    await require("./full-workspace")(page, BASE);
+    await require("./with-new-entry")(page, BASE);
     await page.waitForFunction(() => document.activeElement.id === "party");
     await page.locator('[data-view="partywise"]').click();
     const partyRows = page.locator("#partyTable tr.group");

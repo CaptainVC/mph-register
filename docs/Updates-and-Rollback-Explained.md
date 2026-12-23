@@ -41,16 +41,18 @@ through the update button. For a new or reset laptop:
    Updates the app downloads itself normally do not ask this again.
 4. Make a desktop shortcut, and check **Menu → App version**.
 
-From 0.13.0 the app starts in **Billing**. Use **Import inward** to check and import an inward workbook, then
+From 0.13.1 there is one navigation bar. **Inward** comes first with **Register** and **Party-wise**.
+Use **Import → Import inward** to check and import an inward workbook, then
 **Make bills** to open that month. Choose a party, check the ticked entries and click **Review bills**. Only
 **Save and number** assigns bill numbers. After saving, choose **Save as PDF**, **Export to Excel** or **Print**.
 In **Saved bills**, tick individual bills for output or leave everything unticked to use the displayed list.
 Cancelled bills are excluded. **Clear selection** also clears ticks outside the current filter.
 
-**Menu → Workspace → Full app** restores **Inward → Register** and **Party-wise** plus other enabled screens
-and imports. To add **New Entry** under **Inward**, turn it on separately in **Menu → Settings → Features**
-and save settings. You can still correct an existing entry by clicking its inward number. Switching back to
-**Billing** hides Inward without deleting data or changing feature choices. The config file remembers the workspace.
+Use **Import → Import bill** for existing Excel bills. **Bills** contains **Make bills** and **Saved bills**.
+Turn on optional features such as **New Entry**, **Aawak** and **Billing styles** in **Menu → Settings → Features**.
+Without New Entry, click an inward number to correct an existing entry. **Menu → Dark mode** changes the theme.
+In **Masters → Billing styles**, search by party or style name. Suggested names are optional; simply opening
+a style or selecting it for a party never renames it.
 
 ---
 

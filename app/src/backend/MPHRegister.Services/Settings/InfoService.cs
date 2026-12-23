@@ -21,6 +21,6 @@ public sealed class InfoService(DataOptions options, IConfigStore config, IEntry
             entries.Count(), current.Display.Theme, current.Display.ShowExcelImport, current.Firm.Name,
             status.Notices, status.Problem, current.Display.Language,
             current.Display.ShowBillingStyles, current.Display.ShowPartywise, current.Display.ShowBills, current.Display.ShowColors,
-            current.Display.ShowDashboard, current.Display.ShowAawak, current.Display.ShowSisterFirms, current.Display.FullWorkspace, current.Display.ShowNewEntry);
+            current.Display.ShowDashboard, current.Display.ShowAawak, current.Display.ShowSisterFirms, current.Display.ShowNewEntry);
     }
 }

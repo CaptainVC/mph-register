@@ -38,7 +38,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   page.on("response", (r) => r.status() >= 400 && bad.push(`${r.status()} ${r.request().method()} ${r.url().replace(BASE, "")}`));
   page.on("dialog", (d) => { consoleErrors.push(`unexpected browser dialog: ${d.message()}`); d.dismiss(); });
 
-  await require("./full-workspace")(page, BASE);
+  await require("./with-new-entry")(page, BASE);
   await page.waitForFunction(() => document.getElementById("inwardNo").value !== "");
 
   // ---------- Masters: parties ----------
@@ -57,7 +57,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   check("party opens in its own window at the right, full height", Math.abs(drawerBox.right - drawerBox.page) <= 1 && drawerBox.top === 0 && Math.abs(drawerBox.height - drawerBox.tall) <= 1 && drawerBox.width < drawerBox.page / 2 + 100, JSON.stringify(drawerBox));
   check("edit form loads party", (await page.inputValue("#pf-name")) === P.styledParty && (await page.inputValue("#pf-discount")) !== "");
   const partyStyle = await dropdownValue(page.locator("#pf-style"));
-  check("billing style loaded", partyStyle === "LOT, same lot on one line (15+28), sorted by number" && (await page.textContent("#pf-style-text")).includes("same lot"), partyStyle);
+  check("billing style loaded", partyStyle === "LOT, same lot on one line (15+28), sorted by number" && (await page.textContent("#pf-style-text")).includes("Same lot"), partyStyle);
   const billAs = await page.$$eval("#partyForm .map-table [data-dropdown]", (controls) => controls.map((x) => x.value).join(">"));
   check("bill-as finish loaded (SGZ → SGJ)", billAs === "SGZ>SGJ", billAs);
   const rateRows = await page.$$eval("#rateTable .rate-finish", (rows) => rows.map((r) => r.value));
@@ -126,7 +126,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   await page.waitForTimeout(300);
   const menuBox = await page.$eval("#sideMenu", (d) => { const r = d.getBoundingClientRect(); return { right: r.right, top: r.top, height: r.height, page: document.documentElement.clientWidth, tall: innerHeight }; });
   check("right-side menu opens at the right edge, full height", Math.abs(menuBox.right - menuBox.page) <= 1 && menuBox.top === 0 && Math.abs(menuBox.height - menuBox.tall) <= 1, JSON.stringify(menuBox));
-  check("right-side menu has Hindi/English, Light/Dark and Settings", (await page.isVisible("#langEn")) && (await page.isVisible("#langHi")) && (await page.isVisible("#themeLight")) && (await page.isVisible("#themeDark")) && (await page.isVisible("#menuSettings")));
+  check("right-side menu has Hindi/English, dark mode and Settings", (await page.isVisible("#langEn")) && (await page.isVisible("#langHi")) && (await page.isVisible("#themeSwitch")) && (await page.isVisible("#menuSettings")));
 
   await page.click("#langHi");
   await page.waitForFunction(() => document.documentElement.dataset.lang === "hi" && document.getElementById("langHi").getAttribute("aria-pressed") === "true");
@@ -153,7 +153,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   await page.click(".subtab[data-sub=styles]");
   await page.waitForFunction(() => document.querySelectorAll("#styleTable tbody tr").length === 12);
   const styleLabels = await page.$$eval("#styleTable tbody tr td:first-child", (cells) => cells.map((c) => c.textContent));
-  check("billing styles name the parties that use them", styleLabels.every((t) => /\(.+\)$/.test(t)) && styleLabels.some((t) => /\+\d+ more\)$/.test(t)), styleLabels.join(" | "));
+  check("compact billing style labels are distinct", new Set(styleLabels).size === styleLabels.length && styleLabels.includes("Lot totals · Split qty · By number"));
   await page.click('#styleTable tbody tr[data-style="D.N. + LOT"]');
   await page.waitForSelector("#sf-preview table");
   check("style form shows a preview made by the bill maker", (await page.$$("#sf-preview tbody tr")).length >= 3 && (await page.textContent("#sf-preview")).includes("12409"));
@@ -197,8 +197,8 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   // ---------- Dark mode via right-side menu: kept in the config file ----------
   await page.click("#menuToggle");
   await page.waitForSelector("#sideMenu[open]");
-  await page.click("#themeDark");
-  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark" && document.getElementById("themeDark").getAttribute("aria-pressed") === "true");
+  await page.check("#themeSwitch");
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark" && !document.getElementById("themeSwitch").disabled);
   await page.waitForTimeout(500);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -206,8 +206,8 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   check("dark mode survives a reload (read back from the config file)", (await page.evaluate(() => document.documentElement.dataset.theme)) === "dark");
   await page.click("#menuToggle");
   await page.waitForSelector("#sideMenu[open]");
-  await page.click("#themeLight");
-  await page.waitForFunction(() => document.documentElement.dataset.theme === "light" && document.getElementById("themeLight").getAttribute("aria-pressed") === "true");
+  await page.uncheck("#themeSwitch");
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "light" && !document.getElementById("themeSwitch").disabled);
   await closeWindow();
   await page.waitForTimeout(300);
 
@@ -287,7 +287,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   check("back to entries preserves selection without saving", await page.isVisible("#candidateWrap") && !(await page.$(".draft")) && (await page.textContent("#billSelectedCount")) === "37 of 41 entries selected");
   await page.click("#makeBills");
   await page.waitForSelector(".draft");
-  await page.fill("#billDate", "2026-10-30");
+  await page.$eval("#billDate", (input) => { input.value = "2026-10-30"; });
   await page.dispatchEvent("#billDate", "change");
   check("changing bill date invalidates the old preview", !(await page.$(".draft")) && await page.isVisible("#candidateWrap") && !(await page.isVisible("#saveBills")));
   await page.fill("#billDate", "2026-10-31");
@@ -398,7 +398,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
   const billSubtabs = await page.$$eval(".subtabs[data-group=bills] .subtab", (b) => b.map((x) => x.dataset.sub).join(","));
   check("Bills tab has only Make bills and Saved bills", billSubtabs === "make,saved" && !(await page.$("#view-bills #billImportFile")), billSubtabs);
   await page.click(".tab[data-view=import]");
-  const importSubtabs = await page.$$eval(".subtabs[data-group=import] .subtab", (b) => b.map((x) => x.dataset.sub).join(","));
+  const importSubtabs = await page.$$eval(".subtabs[data-group=import] .subtab:visible", (b) => b.map((x) => x.dataset.sub).join(","));
   check("Import Excel tab has Inward register and Bills", importSubtabs === "inward,bills" && (await page.isVisible("#importFile")), importSubtabs);
   await page.click(".subtabs[data-group=import] .subtab[data-sub=bills]");
   check("bill import shown under Import Excel", (await page.isVisible("#import-bills #billImportFile")) && !(await page.isVisible("#importFile")));

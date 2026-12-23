@@ -52,8 +52,29 @@ async function shownRows(page) {
       route.fulfill({ json: report(commit) });
     });
     await page.goto(BASE);
+    await page.locator('[data-view="import"]').click();
+    assert.deepEqual(await page.locator("#view-import .subtab:visible").allTextContents(), ["Import inward", "Import bill"]);
+    await page.locator('#view-import [data-sub="bills"]').click();
+    await page.locator("#billImportFile").waitFor();
+    await page.locator('[data-view="bills"]').click();
     await page.locator("#importForBilling").click();
-    assert.equal(await page.locator("#view-import .subtab:visible").count(), 0);
+    await page.locator("#importFile").waitFor();
+    for (const width of [1280, 1024, 390]) {
+      await page.setViewportSize({ width, height: 640 });
+      const layout = () => page.locator("#importFile, #importFinancialYear, #importMonth, #previewImport, #runImport").evaluateAll((nodes) =>
+        nodes.map((node) => node.getBoundingClientRect().toJSON()));
+      const before = await layout();
+      await page.locator("#inwardHelpButton").click();
+      const help = page.locator("#inwardHelp:popover-open");
+      await help.waitFor();
+      assert.deepEqual(await layout(), before, `opening help does not move any controls at ${width}px`);
+      const box = await help.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= 640, JSON.stringify(box));
+      await page.keyboard.press("Escape");
+      await help.waitFor({ state: "hidden" });
+      assert.deepEqual(await layout(), before);
+    }
+    await page.setViewportSize({ width: 1600, height: 1000 });
     await page.locator("#importFile").setInputFiles({ name: FILE, mimeType: "application/octet-stream", buffer: Buffer.from("test workbook") });
     await page.locator("#previewImport").click();
     await page.locator("#importAddedTitle").waitFor();
@@ -89,17 +110,13 @@ async function shownRows(page) {
     await page.locator("#importAddedTitle").waitFor();
 
     await page.locator("#runImport").click();
-    await page.locator("#importResult .report-actions button:visible").waitFor();
-    assert.equal(await page.locator("#showImportUpdated").isVisible(), false);
+    await page.locator("#showImportUpdated").waitFor();
     assert.deepEqual(commits, [false, false, true]);
     assert.equal(await page.locator("#importResult h2").textContent(), "Updated ✓");
 
-    await page.locator("#importResult .report-actions button:visible").click();
+    await page.locator("#importResult .report-actions").getByRole("button", { name: "Make bills" }).click();
     await page.locator("#bills-make").waitFor();
     assert.equal(await page.locator("#billMonth").evaluate((node) => node.value), "2026-11");
-    await page.locator("#menuToggle").click();
-    await page.locator('#workspaceSwitch [data-workspace="full"]').click();
-    await page.locator('.tab[data-view="inward"]').waitFor();
     await page.locator('[data-view="import"]').click();
     await page.locator("#showImportUpdated").click();
     await page.waitForFunction(() => document.querySelector("#view-register.active") && document.querySelectorAll("#registerTable tbody tr").length === 1);
@@ -143,10 +160,10 @@ async function shownRows(page) {
     await page.locator('#inwardTabs [data-view="entry"]').click();
     await page.locator("#view-entry.active").waitFor();
     await page.locator("#menuToggle").click();
-    await page.locator('#workspaceSwitch [data-workspace="billing"]').click();
-    await page.locator("#bills-make").waitFor();
-    assert.equal(await page.locator('.tab[data-view="inward"]').isVisible(), false);
-    assert.equal(await page.locator("#inwardTabs").isVisible(), false);
+    await page.locator("#menuSettings").click();
+    await page.locator("#feature-new-entry").uncheck();
+    await page.locator("#firm-save").click();
+    await page.locator('#inwardTabs [data-view="entry"].hidden').waitFor({ state: "attached" });
     assert.deepEqual(errors, []);
     console.log("PASS ui-import-marks: report lists new and updated entries; Register Last import filters find them");
   } finally {

@@ -49,7 +49,7 @@ const chips = (page) => page.locator("#dashChips .dash-chip-name").allTextConten
     const page = await browser.newPage({ viewport: { width: 1320, height: 800 } });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await require("./full-workspace")(page, BASE);
+    await require("./with-new-entry")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.locator('[data-view="dashboard"]').click();
     const party = page.locator("#dashParty");

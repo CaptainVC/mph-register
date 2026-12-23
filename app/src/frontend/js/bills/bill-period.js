@@ -56,10 +56,6 @@ function clearBillCache() {
 
 // Coming back to the tab keeps the party lists read before, unless something they were read from changed since.
 async function showBills() {
-  if ($("bills-saved").classList.contains("active") && !state.info.fullWorkspace) {
-    billCache.prefetch++;
-    return refreshInvoices();
-  }
   const stamp = billDataStamp();
   const changed = !billCache.stamp || stamp.some((part, i) => part !== billCache.stamp[i]);
   if (changed) clearBillCache();

@@ -29,6 +29,18 @@
 .style-party-list { max-height: 240px; overflow-y: auto; margin: 0; padding: 0; list-style: none; border: 1px solid var(--input-border); border-radius: 8px; }
 .style-party-list li { padding: 8px 12px; overflow-wrap: anywhere; }
 .style-party-list li + li { border-top: 1px solid var(--line-soft); }
+.style-name-row { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; }
+.style-name-row .field { flex: 1 1 300px; }
+.style-name-row button { min-height: 36px; }
+#styleTable :is(th, td):nth-child(-n+3) { text-align: left; padding: 10px 14px; }
+#styleTable td:first-child { font-weight: 600; width: 25%; }
+#styleTable td:nth-child(2) { width: 19%; }
+#view-masters #styleTable td:nth-child(3) { max-width: none; }
+.style-rules { display: flex; flex-wrap: wrap; gap: 5px; }
+.style-rules span { background: var(--accent-soft); color: var(--heading); border-radius: 5px; padding: 3px 7px; font-size: 14px; }
+#pf-style-text { display: grid; gap: 8px; }
+#pf-style { height: auto; min-height: var(--control-h); white-space: normal; overflow-wrap: anywhere; }
+#sf-preview { overflow-x: auto; }
 .map-table td { padding: 4px 6px 4px 0; }
 .map-table [data-dropdown] { min-width: 130px; }
 .signature-preview { height: 60px; width: auto; padding: 4px; border: 1px dashed var(--input-border); border-radius: var(--radius-sm); background: #fff; object-fit: contain; }

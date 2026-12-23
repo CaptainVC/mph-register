@@ -38,7 +38,7 @@ const invoice = (id, month, extra = {}) => ({
     await page.route("**/api/info", async (route) => {
       const resp = await route.fetch();
       const json = await resp.json();
-      return route.fulfill({ json: { ...json, fullWorkspace: true, showNewEntry: true, showAawak: true, showDashboard: true } });
+      return route.fulfill({ json: { ...json, showNewEntry: true, showAawak: true, showDashboard: true } });
     });
     await page.route("**/api/months", (route) => {
       const months = [...new Set(entries.map((e) => e.registerMonth))].sort().reverse();

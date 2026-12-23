@@ -60,7 +60,7 @@ function fixture(query, rows = source) {
     await context.route("**/api/info", async (route) => {
       const resp = await route.fetch();
       const json = await resp.json();
-      return route.fulfill({ json: { ...json, fullWorkspace: true, showNewEntry: true, showAawak: true } });
+      return route.fulfill({ json: { ...json, showNewEntry: true, showAawak: true } });
     });
     await context.route("**/api/arrivals/totals?*", async (route) => {
       const query = new URL(route.request().url()).searchParams;

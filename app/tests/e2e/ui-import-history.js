@@ -54,7 +54,7 @@ entries[1].lotNo = "L2X";
       route.fulfill({ json: history[id] || { entryId: id, events: [] } });
     });
     await page.route("**/api/months", (route) => route.fulfill({ json: [{ month: "2026-11", entries: entries.length }] }));
-    await require("./full-workspace")(page, BASE);
+    await require("./with-new-entry")(page, BASE);
     await page.waitForFunction(() => document.activeElement.id === "party");
     await page.locator('[data-view="register"]').click();
     await page.locator("#registerTable tbody tr").first().waitFor();

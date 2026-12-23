@@ -9,7 +9,7 @@ const BASE = process.env.MPH_BASE_URL || "http://127.0.0.1:5152";
   try {
     const page = await browser.newPage();
     await page.setViewportSize({ width: 1366, height: 768 });
-    await require("./full-workspace")(page, BASE);
+    await require("./with-new-entry")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.evaluate(() => localStorage.clear());
 

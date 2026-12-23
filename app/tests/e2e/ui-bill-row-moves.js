@@ -228,7 +228,7 @@ async function seed() {
     assert.deepEqual(actual.map(({ party, than, gross, discount }) => [party, than, gross, discount]), [[PARTY, 50, 4800, 0], [SISTER, 40, 5000, 500]]);
     assert.equal((await call(`/api/billing/candidates?party=${encodeURIComponent(PARTY)}&${PERIOD}`)).entries.length, 0);
 
-    await page.locator('[data-view="saved"]').click();
+    await page.locator('#view-bills [data-sub="saved"]').click();
     await page.locator(`#invoiceTable tr[data-id="${saved[0].id}"]`).click();
     const savedFinish = page.locator("#invoiceDrawer .k-priced .g-finish").first();
     await savedFinish.fill("other");

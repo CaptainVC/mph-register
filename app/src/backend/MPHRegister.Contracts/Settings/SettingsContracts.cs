@@ -86,7 +86,6 @@ public sealed record InfoDto(
     bool ShowDashboard = false,
     bool ShowAawak = false,
     bool ShowSisterFirms = true,
-    bool FullWorkspace = false,
     bool ShowNewEntry = false);
 
 /// <summary>What the print page needs besides the bills: current firm snapshot, print settings and the colours to paint.</summary>

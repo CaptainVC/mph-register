@@ -69,8 +69,6 @@ async function renderFirmForm(fy) {
   const terms = el("textarea", { id: "text-terms", rows: "4" });
   terms.value = (settings.printedTexts.terms || []).join("\n");
 
-  const theme = dropdownOf([["light", "Light"], ["dark", "Dark"]], settings.display.theme || "light");
-  theme.id = "display-theme";
   const language = dropdownOf([["en", "English"], ["hi", "हिन्दी (Hinglish)"]], settings.display.language || "en");
   language.id = "display-language";
 
@@ -82,9 +80,9 @@ async function renderFirmForm(fy) {
       node: el("div", { class: "feature-item" }, [checkbox(box, label), el("span", { class: "hint", text: hint })]),
     };
   };
-  const showImport = featureToggle("display-import", "Excel import", "Import Excel tab (inward register and bills)", settings.display.showExcelImport !== false);
-  const showNewEntry = featureToggle("feature-new-entry", "New Entry", "Inward → New Entry (Full app only)", settings.display.showNewEntry === true);
-  const showPartywise = featureToggle("feature-partywise", "Party-wise", "Inward → Party-wise (Full app only)", settings.display.showPartywise !== false);
+  const showImport = featureToggle("display-import", "Import", "Import inward and bill workbooks", settings.display.showExcelImport !== false);
+  const showNewEntry = featureToggle("feature-new-entry", "New Entry", "Inward → New Entry", settings.display.showNewEntry === true);
+  const showPartywise = featureToggle("feature-partywise", "Party-wise", "Inward → Party-wise", settings.display.showPartywise !== false);
   const showBills = featureToggle("feature-bills", "Bills", "Bills tab (make and saved bills)", settings.display.showBills !== false);
   const showSisterFirms = featureToggle("feature-sister-firms", "Sister firms", "Masters → Sister firms subsection", settings.display.showSisterFirms !== false);
   const dashboardToggle = featureToggle("feature-dashboard", "Dashboard", "Dashboard tab (income, unbilled work, GST and parties — hidden by default)", settings.display.showDashboard === true);
@@ -106,9 +104,8 @@ async function renderFirmForm(fy) {
       el("h3", { text: "Terms (one per line, up to 4)" }), terms,
     ]),
     settingsCard("set-signature", "Signature", [signatureBlock(settings)], "Kept in the config file"),
-    settingsCard("set-screens", "Appearance", [fieldsGrid([field("Theme (also in the right-side menu)", theme), field("Language (also in the right-side menu)", language)])]),
+    settingsCard("set-screens", "Appearance", [field("Language (also in the right-side menu)", language)], "Change dark mode in Menu"),
     settingsCard("set-features", "Features", [
-      el("p", { class: "muted", text: "Choose Full app in Menu to see registers, Party-wise, Aawak, Dashboard and bill imports." }),
       el("div", { class: "feature-list" }, [showBills.node, showImport.node, showNewEntry.node, showPartywise.node, showSisterFirms.node, dashboardToggle.node, aawakToggle.node, showColors.node, showBillingStyles.node]),
     ], "Show or hide screens and sections in the UI"),
     dataFileBlock(dataSummary, settings),
@@ -136,7 +133,6 @@ async function renderFirmForm(fy) {
       print: { ...settings.print, paperSize: paper.value, indianDigitGrouping: indian.checked, smallestFontPt: Number(smallest.value), fontFallbacks },
       display: {
         ...settings.display,
-        theme: theme.value,
         language: language.value,
         showExcelImport: showImport.input.checked,
         showNewEntry: showNewEntry.input.checked,
@@ -295,7 +291,7 @@ async function resetClientDataState() {
   }
   mastersState.data = null;
   await Promise.all([refreshInfo(), loadMasters()]);
-  if (state.info.fullWorkspace && state.info.showNewEntry) await Promise.all([resetForm({ keepDate: false }), refreshRecent()]);
+  if (state.info.showNewEntry) await Promise.all([resetForm({ keepDate: false }), refreshRecent()]);
   else $("entryDate").value = "";
   await renderFirmForm();
 }

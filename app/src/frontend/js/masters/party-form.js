@@ -31,14 +31,19 @@ function openPartyForm(party) {
   attachSuggestions(sisterGroup, (text) => textSuggestions(sisterNames, text), { requireNavigation: true });
   const sisters = data.parties.filter((x) => x.name !== p.name && x.sisterGroup && x.sisterGroup === p.sisterGroup).map((x) => x.name);
 
-  const styleNames = data.styles.map((s) => [s.name, s.name]);
+  const styleNames = data.styles.map((s) => [s.name, styleLabel(s)]);
   if (p.billingStyle && !styleNames.some(([n]) => n === p.billingStyle)) styleNames.unshift([p.billingStyle, `${p.billingStyle} (not found)`]);
   const style = dropdownOf(styleNames, p.billingStyle || firstStyle);
   style.id = "pf-style";
   const styleText = el("div", { class: "style-box", id: "pf-style-text" });
   const showStyle = () => {
     const chosen = data.styles.find((s) => s.name === style.value);
-    styleText.textContent = chosen ? (chosen.description || styleSummary(chosen)) : "";
+    styleText.replaceChildren();
+    if (!chosen) return;
+    styleText.append(el("strong", { text: styleColumns(chosen) }), styleRules(chosen));
+    if (chosen.description && !chosen.description.startsWith("G.P.N. column:")) {
+      styleText.append(el("p", { text: chosen.description, "data-no-i18n": "all" }));
+    }
   };
   style.addEventListener("input", showStyle);
   showStyle();

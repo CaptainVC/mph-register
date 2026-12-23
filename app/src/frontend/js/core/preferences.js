@@ -53,20 +53,14 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = value;
   document.documentElement.classList.toggle("dark", dark);
   try { localStorage.setItem("mph-theme", value); } catch { /* private mode */ }
-  document.querySelectorAll("#themeSwitch [data-theme]").forEach((btn) => {
-    const active = btn.dataset.theme === value;
-    btn.classList.toggle("active", active);
-    btn.setAttribute("aria-pressed", active ? "true" : "false");
-  });
-  const quickToggle = $("quickThemeToggle");
-  if (quickToggle) quickToggle.setAttribute("aria-pressed", dark ? "true" : "false");
-  const select = $("display-theme");
-  if (select && select.value !== value) select.value = value;
+  $("themeSwitch").checked = dark;
   if (changed) document.dispatchEvent(new CustomEvent("mph-theme"));
 }
 
 async function setThemeChoice(next) {
   const value = next === "dark" ? "dark" : "light";
+  const previous = appliedTheme;
+  $("themeSwitch").disabled = true;
   displayChoices++;
   applyTheme(value);
   try {
@@ -75,13 +69,13 @@ async function setThemeChoice(next) {
     if (typeof mastersState !== "undefined" && mastersState.settings) mastersState.settings.display = saved.display;
     applyTheme(saved.display.theme);
   } catch (error) {
+    applyTheme(previous);
     toast(`Could not save the dark mode choice: ${error.message}`, "err");
+  } finally {
+    $("themeSwitch").disabled = false;
   }
 }
-document.querySelectorAll("#themeSwitch [data-theme]").forEach((btn) =>
-  btn.addEventListener("click", () => setThemeChoice(btn.dataset.theme)));
-$("quickThemeToggle")?.addEventListener("click", () =>
-  setThemeChoice(appliedTheme === "dark" ? "light" : "dark"));
+$("themeSwitch").addEventListener("change", () => setThemeChoice($("themeSwitch").checked ? "dark" : "light"));
 
 // UI features can be hidden or unhidden in Settings.
 function toggleViewFeature(view, show) {
@@ -93,67 +87,30 @@ function toggleSubfeature(group, sub, show, fallback) {
   if (!show && $(`${group}-${sub}`)?.classList.contains("active")) switchSubview(group, fallback);
 }
 
-function workspaceHome(info) {
-  if (info.fullWorkspace) return info.showNewEntry ? "entry" : "register";
-  return info.showBills !== false ? "bills" : info.showExcelImport !== false ? "import" : "masters";
-}
-
-const workspaceButtons = document.querySelectorAll("#workspaceSwitch button");
-workspaceButtons.forEach((button) => button.addEventListener("click", async () => {
-  const fullWorkspace = button.dataset.workspace === "full";
-  if (fullWorkspace === state.info.fullWorkspace) return;
-  workspaceButtons.forEach((b) => { b.disabled = true; });
-  try {
-    const settings = await api("/api/settings");
-    const saved = await api("/api/settings", { method: "PUT", json: { display: { ...settings.display, fullWorkspace } } });
-    if (mastersState.settings) mastersState.settings.display = saved.display;
-    await refreshInfo();
-    closeSideMenu();
-  } catch (error) {
-    await showAlert({ title: "Workspace", message: error.message, tone: "danger" });
-  } finally {
-    workspaceButtons.forEach((b) => { b.disabled = false; });
-  }
-}));
-
 function applyFeatures(info) {
-  const full = info.fullWorkspace === true;
-  const changed = document.body.dataset.workspace && full !== (document.body.dataset.workspace === "full");
-  document.body.dataset.workspace = full ? "full" : "billing";
-  workspaceButtons.forEach((button) => {
-    const active = button.dataset.workspace === document.body.dataset.workspace;
-    button.classList.toggle("active", active);
-    button.setAttribute("aria-pressed", String(active));
-  });
-  const showAawak = full && info.showAawak === true;
+  const showAawak = info.showAawak === true;
   const showBills = info.showBills !== false;
-  toggleViewFeature("inward", full);
-  toggleViewFeature("entry", full && info.showNewEntry === true);
+  toggleViewFeature("entry", info.showNewEntry === true);
   $("view-entry").querySelector(".recent-card").classList.toggle("hidden", !info.showNewEntry);
   toggleViewFeature("import", info.showExcelImport !== false);
   importForBilling.classList.toggle("hidden", info.showExcelImport === false);
-  toggleViewFeature("partywise", full && info.showPartywise !== false);
+  toggleViewFeature("partywise", info.showPartywise !== false);
   toggleViewFeature("bills", showBills);
-  toggleViewFeature("saved", !full && showBills);
-  document.querySelector('.tab[data-view="bills"] span').textContent = full ? "Bills" : "Make bills";
-  document.querySelector('.tab[data-view="import"] span').textContent = full ? "Import Excel" : "Import inward";
-  toggleViewFeature("dashboard", full && info.showDashboard === true);
+  toggleViewFeature("dashboard", info.showDashboard === true);
   toggleViewFeature("aawak", showAawak);
   toggleSubfeature("masters", "styles", info.showBillingStyles === true, "parties");
   toggleSubfeature("masters", "sisters", info.showSisterFirms !== false, "parties");
   toggleSubfeature("masters", "colors", info.showColors === true, "parties");
   toggleSubfeature("masters", "lorry", showAawak, "parties");
-  toggleSubfeature("import", "bills", full && showBills, "inward");
+  toggleSubfeature("import", "bills", showBills, "inward");
   toggleSubfeature("import", "aawak", showAawak, "inward");
   document.body.classList.toggle("hide-aawak", !showAawak);
-  if (changed) {
-    returnTrips.length = 0;
-    syncNavigation(document.body.dataset.screen);
-  }
   const hiddenPage = document.querySelector(".tab.active.hidden") ||
-    document.querySelector('#inwardTabs [data-view="partywise"].active.hidden');
+    document.querySelector('#inwardTabs [data-view="partywise"].active.hidden') ||
+    (!state.editing && document.querySelector('#inwardTabs [data-view="entry"].active.hidden'));
   if (hiddenPage) {
-    switchView(workspaceHome(info));
+    returnTrips.length = 0;
+    switchView("register");
   }
 }
 

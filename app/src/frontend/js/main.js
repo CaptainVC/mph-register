@@ -6,7 +6,7 @@ async function start() {
   try {
     await Promise.all([refreshInfo(), loadMasters()]);
     $("importMonth").value = "";
-    const home = workspaceHome(state.info);
+    const home = state.info.showNewEntry ? "entry" : "register";
     await switchView(home);
     if (home === "entry") $("party").focus();
     requestAnimationFrame(() => document.documentElement.classList.add("ready"));

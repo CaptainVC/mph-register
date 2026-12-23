@@ -61,7 +61,7 @@ const COL = { inward: 0, party: 2, designNo: 3, repair: 5, than: 6, tp: 7, nag: 
     await page.clock.install({ time: new Date("2026-11-21T12:00:00") });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await require("./full-workspace")(page, BASE);
+    await require("./with-new-entry")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
 
     await page.locator('[data-view="register"]').click();

@@ -304,7 +304,6 @@ public sealed class ApiMastersTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         var initial = await app.Get("/api/info").Ok();
         Assert.False(initial.GetProperty("showBillingStyles").GetBoolean());
-        Assert.False(initial.GetProperty("fullWorkspace").GetBoolean());
         Assert.False(initial.GetProperty("showNewEntry").GetBoolean());
         Assert.True(initial.GetProperty("showPartywise").GetBoolean());
         Assert.True(initial.GetProperty("showBills").GetBoolean());
@@ -319,7 +318,6 @@ public sealed class ApiMastersTests(ApiFactory factory) : IClassFixture<ApiFacto
             {
                 ShowBillingStyles = true,
                 ShowColors = true,
-                FullWorkspace = true,
                 ShowNewEntry = true,
                 ShowPartywise = false,
                 ShowBills = false,
@@ -339,7 +337,6 @@ public sealed class ApiMastersTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         var updatedInfo = await app.Get("/api/info").Ok();
         Assert.True(updatedInfo.GetProperty("showBillingStyles").GetBoolean());
-        Assert.True(updatedInfo.GetProperty("fullWorkspace").GetBoolean());
         Assert.True(updatedInfo.GetProperty("showNewEntry").GetBoolean());
         Assert.True(updatedInfo.GetProperty("showColors").GetBoolean());
         Assert.False(updatedInfo.GetProperty("showPartywise").GetBoolean());

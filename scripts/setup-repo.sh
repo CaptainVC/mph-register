@@ -11,6 +11,8 @@
 # firm or of a party (scripts/privacy_check.py): they read the real names from the config and data files and from the
 # workbooks on this machine, which never enter git. Real names that the real-workbook suites need live in
 # Workbooks/private-test-data.json (see app/tests/e2e/private-data.js).
+# The commit hook sees only staged files. Run python3 scripts/privacy_check.py to check local drafts in all
+# worktrees too. Use made-up examples even in comments; local editor snapshots are not Git commits you push.
 #
 # A new machine starts with (gh must be logged in as CaptainVC):
 #   mkdir mph-register && cd mph-register

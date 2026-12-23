@@ -25,7 +25,7 @@ const check = (name, ok, detail = "") => (ok ? passed++ : failures.push(`${name}
     await page.waitForSelector(`.dash-tab.active[data-section=${name}]`);
   };
 
-  await require("./full-workspace")(page, BASE);
+  await require("./with-new-entry")(page, BASE);
   await page.waitForFunction(() => document.getElementById("inwardNo").value !== "");
   await page.evaluate(async () => {
     const s = await api("/api/settings");

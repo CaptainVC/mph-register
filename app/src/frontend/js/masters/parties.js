@@ -3,9 +3,9 @@
 // Masters → Parties list and sister firms.
 
 // ---------- Parties ----------
-function partyStyleText(p) {
+function partyStyleText(p, styleName) {
   if (p.noBillNeeded) return "no bill needed";
-  const parts = [p.billingStyle];
+  const parts = [styleName];
   if (p.sisterGroup) parts.push(`sister firms: ${p.sisterGroup}`);
   if (p.billBeforeDispatch) parts.push("bill before dispatch");
   const billAs = Object.entries(p.billAs || {});
@@ -15,13 +15,14 @@ function partyStyleText(p) {
 
 function renderPartyMasters() {
   const data = mastersState.data;
+  const labels = mastersState.styleLabels;
   const tokens = normalize($("partySearch").value).split(" ").filter(Boolean);
   const showInactive = $("showInactiveParties").checked;
   const onlyProblems = $("onlyPartyProblems").checked;
   const list = data.parties.filter((p) => {
     if (!showInactive && !p.active) return false;
     if (onlyProblems && !p.problems.length) return false;
-    const hay = normalize([p.name, p.gstin, p.address, p.state, p.billingStyle, p.sisterGroup].join(" "));
+    const hay = normalize([p.name, p.gstin, p.address, p.state, p.billingStyle, labels.get(p.billingStyle), p.sisterGroup].join(" "));
     return tokens.every((t) => hay.includes(t));
   });
   const head = el("thead", {}, [el("tr", {}, ["PARTY", "STATUS", "GSTIN", "BILLING STYLE", "DISC %", "RATES", "ENTRIES", "CHECK", ""].map((h) => el("th", { text: h })))]);
@@ -33,7 +34,7 @@ function renderPartyMasters() {
       ]),
       el("td", {}, [el("span", { class: `master-status ${p.active ? "on" : "off"}`, text: p.active ? "Active" : "Inactive" })]),
       el("td", { class: p.gstin && p.problems.includes("GSTIN is not valid") ? "bad" : "", text: p.gstin || "—" }),
-      el("td", { class: "left wrap", text: partyStyleText(p) }),
+      el("td", { class: "left wrap", text: partyStyleText(p, labels.get(p.billingStyle) ?? p.billingStyle) }),
       el("td", { class: "num", text: p.discount == null ? "—" : `${num(p.discount)}%` }),
       el("td", { class: "num", text: num(Object.keys(p.rates).length) }),
       el("td", { class: "num", text: num(p.entries) }),

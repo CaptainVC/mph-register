@@ -9,7 +9,7 @@ const BASE = process.env.MPH_BASE_URL || "http://127.0.0.1:5152";
   const browser = await chromium.launch({ channel: process.env.MPH_BROWSER_CHANNEL || "msedge", headless: true });
   try {
     const page = await browser.newPage();
-    await require("./full-workspace")(page, BASE);
+    await require("./with-new-entry")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.waitForFunction(() => document.activeElement.id === "party");
 

@@ -3,34 +3,32 @@
 // Masters → Billing styles, finishes, groups and colours.
 
 // ---------- Billing styles ----------
-const STYLE_PARTY_NAMES_SHOWN = 2;
-
-// "Style (Party A, Party B +3 more)" - the parties using the style are named so styles are easy to tell apart.
-function styleLabel(styleName, parties) {
-  const names = parties.filter((p) => p.billingStyle === styleName).map((p) => p.name).sort((a, b) => a.localeCompare(b));
-  if (!names.length) return styleName;
-  const shown = names.slice(0, STYLE_PARTY_NAMES_SHOWN).join(", ");
-  const more = names.length - STYLE_PARTY_NAMES_SHOWN;
-  return `${styleName} (${shown}${more > 0 ? ` +${num(more)} more` : ""})`;
-}
-
 function renderStyles() {
-  const styles = mastersState.data.styles;
-  const head = el("thead", {}, [el("tr", {}, ["BILLING STYLE", "G.P.N.", "D.N.", "LOT NO.", "LINES", "ORDER", "(15+28)", "SMALL ENTRIES", "PARTIES"].map((h) => el("th", { text: h })))]);
+  const tokens = normalize($("styleSearch").value).split(" ").filter(Boolean);
+  const { parties, styles: all } = mastersState.data;
+  const styles = all.filter((s) => {
+    if (!tokens.length) return true;
+    const users = parties.filter((p) => p.billingStyle === s.name).map((p) => p.name);
+    const text = normalize([styleLabel(s), s.name, styleColumns(s), ...users].join(" "));
+    return tokens.every((word) => text.includes(word));
+  });
+  const head = el("thead", {}, [el("tr", {}, ["BILLING STYLE", "Printed columns", "Line rules", "PARTIES", ""].map((h) => el("th", { text: h })))]);
   const body = el("tbody", {}, styles.map((s) => {
-    const tr = el("tr", { "data-style": s.name, title: s.description }, [
-      el("td", { class: "left", text: styleLabel(s.name, mastersState.data.parties) }),
-      el("td", { text: optionText(COLUMN_OPTIONS, s.gpnColumn) }), el("td", { text: optionText(COLUMN_OPTIONS, s.dnColumn) }),
-      el("td", { text: optionText(COLUMN_OPTIONS, s.lotColumn) }), el("td", { text: optionText(LINES_OPTIONS, s.lines) }),
-      el("td", { text: optionText(ORDER_OPTIONS, s.order) }), el("td", { text: s.showQuantityBreakdown ? "Yes" : "No" }),
-      el("td", { text: s.combineSmallEntries ? "Combined" : "Apart" }), el("td", { class: "num", text: num(s.parties) }),
+    const tr = el("tr", { "data-style": s.name }, [
+      el("td", { class: "left", text: styleLabel(s), "data-no-i18n": "all" }),
+      el("td", { class: "left", text: styleColumns(s) }),
+      el("td", { class: "left" }, [styleRules(s)]),
+      el("td", { class: "num", text: num(s.parties) }),
+      el("td", {}, [el("button", { type: "button", class: "secondary small", text: "Edit" })]),
     ]);
     tr.addEventListener("click", () => openStyleForm(s));
     return tr;
   }));
   $("styleTable").replaceChildren(head, body);
+  setTableEmpty($("styleTable"), styles.length ? "" : "No matching styles.");
   $("styleCount").textContent = `${num(styles.length)} styles`;
 }
+$("styleSearch").addEventListener("input", renderStyles);
 $("addStyle").addEventListener("click", () => openStyleForm(null));
 $("styleDrawer").addEventListener("close", () => markRow("styleTable", "data-style", null));
 
@@ -38,7 +36,12 @@ function openStyleForm(style) {
   const s = style || { name: "", description: "", gpnColumn: "blank", dnColumn: "designNo", lotColumn: "lotNo", lines: "onePerEntry", order: "inward", showQuantityBreakdown: false, combineSmallEntries: true, parties: 0 };
   markRow("styleTable", "data-style", style ? style.name : null);
   const form = $("styleForm");
-  const name = input("sf-name", s.name, { maxlength: "60" });
+  const name = input("sf-name", s.name, { maxlength: "60", placeholder: "Choose a short name" });
+  const suggestName = el("button", { type: "button", class: "secondary small", text: "Use suggested name", onclick: () => {
+    name.value = suggestedStyleName(read());
+    name.dispatchEvent(new Event("input", { bubbles: true }));
+    name.focus();
+  } });
   const description = el("textarea", { id: "sf-description", rows: "2", placeholder: "When to use this style" });
   description.value = s.description;
   const gpn = dropdownOf(COLUMN_OPTIONS, s.gpnColumn);
@@ -76,11 +79,18 @@ function openStyleForm(style) {
     lines: lines.value, order: order.value, showQuantityBreakdown: breakdown.checked, combineSmallEntries: combine.checked,
   });
   let timer = null;
+  let previewRevision = 0;
   const refreshPreview = () => {
+    const revision = ++previewRevision;
+    const suggestion = suggestedStyleName(read());
+    suggestName.disabled = !suggestion || suggestion.length > name.maxLength;
+    suggestName.title = suggestion;
+    if (!style) name.placeholder = suggestion || "Choose a short name";
     clearTimeout(timer);
     timer = setTimeout(async () => {
       try {
         const rows = await api("/api/masters/style/preview", { method: "POST", json: { ...read(), name: read().name || "preview" } });
+        if (revision !== previewRevision) return;
         preview.replaceChildren(el("table", { class: "mini preview-table" }, [
           el("thead", {}, [el("tr", {}, ["G.P.N.", "D.N.", "LOT NO.", "FINISH", "THAN", "RATE", "AMOUNT"].map((h) => el("th", { text: h })))]),
           el("tbody", {}, rows.map((l) => el("tr", { class: `k-${l.kind}` }, l.kind === "blank" ? [el("td", { colspan: "7" })] : [
@@ -89,7 +99,7 @@ function openStyleForm(style) {
           ]))),
         ]));
       } catch (error) {
-        preview.replaceChildren(el("p", { class: "message err", text: errorsOf(error).join(" ") }));
+        if (revision === previewRevision) preview.replaceChildren(el("p", { class: "message err", text: errorsOf(error).join(" ") }));
       }
     }, 150);
   };
@@ -116,16 +126,20 @@ function openStyleForm(style) {
   const save = el("button", { type: "submit", id: "sf-save", text: style ? "Save style" : "Add style" });
   drawerForm(form, {
     key: `style:${s.name}`,
-    title: style ? s.name : "Add a billing style",
+    title: style ? styleLabel(s) : "Add a billing style",
     subtitle: users.length ? `Used by ${num(users.length)} part${users.length === 1 ? "y" : "ies"}` : "Not used by any party yet",
     body: [
-      section("Style", [fieldsGrid([field("Style name", name, "", "span-2"), field("What it is for (optional)", description, "", "span-2")])]),
+      section("Style", [
+        el("div", { class: "style-name-row" }, [field("Style name", name), suggestName]),
+        ...(users.length ? [el("p", { class: "muted", text: "Changes apply to future bills for every party using this style." })] : []),
+      ]),
       section("What each bill line shows", [fieldsGrid([field("G.P.N. column", gpn), field("D.N. column", dn), field("LOT NO. column", lot)], 3)]),
       section("How entries become lines", [
         fieldsGrid([field("Lines", lines), field("Order of lines", order)]),
         el("div", { class: "checks" }, [checkbox(breakdown, "Show THAN like (15+28) on shared lines"), checkbox(combine, "Combine small entries (see Settings)")]),
       ]),
-      section("Preview with sample entries", [preview], "Made by the real bill maker"),
+      section("Preview with sample entries", [preview]),
+      field("What it is for (optional)", description),
       users.length ? section("Parties using it", [partySearch, partyList, noParties]) : "",
     ],
     actions: [save, remove, el("button", { type: "button", class: "ghost", text: "Close", onclick: () => closeDrawer($("styleDrawer")) })],

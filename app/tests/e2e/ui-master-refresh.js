@@ -7,6 +7,7 @@ const BASE = process.env.MPH_BASE_URL || "http://127.0.0.1:5152";
 const PARTY = "REFRESH TEST PARTY";
 const FINISH = "REFRESH FINISH";
 const OTHER = "REFRESH OTHER";
+const LEGACY = "LOT, same lot on one line (15+28), sorted by number";
 
 async function call(path, method = "GET", body) {
   const response = await fetch(BASE + path, {
@@ -20,6 +21,10 @@ async function call(path, method = "GET", body) {
 
 async function seed() {
   await call("/api/masters/group", "POST", { name: "REFRESH GROUP", active: true });
+  await call("/api/masters/style", "POST", {
+    name: LEGACY, gpnColumn: "blank", dnColumn: "blank", lotColumn: "lotNo", lines: "sameLot",
+    order: "reference", showQuantityBreakdown: true, combineSmallEntries: true,
+  });
   for (const name of [FINISH, OTHER]) await call("/api/masters/finish", "POST", { name, active: true, group: "REFRESH GROUP", color: "black" });
   await call("/api/masters/style", "POST", {
     name: "REFRESH STYLE", gpnColumn: "gatePass", dnColumn: "designNo", lotColumn: "lotNo",
@@ -47,7 +52,7 @@ async function seed() {
     await page.clock.install({ time: new Date("2026-11-21T12:00:00") });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await require("./full-workspace")(page, BASE);
+    await require("./with-new-entry")(page, BASE);
     await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.locator('[data-view="bills"]').click();
     await page.locator("#toBillList .party-choice", { hasText: PARTY }).click();
@@ -134,7 +139,8 @@ async function seed() {
     await page.locator("#pf-name").fill("REFRESH NEW PARTY");
     await page.locator("#pf-active").uncheck();
     assert.equal(await page.locator("#pf-name").inputValue(), "REFRESH NEW PARTY", "changing Active does not submit the form");
-    await chooseDropdown(page.locator("#pf-style"), "REFRESH STYLE");
+    await chooseDropdown(page.locator("#pf-style"), LEGACY);
+    assert.equal(await page.locator("#pf-style").textContent(), "Lot totals · Split qty · By number");
     await page.locator(".party-shortcuts button", { hasText: "Rates" }).click();
     assert.equal(await page.locator("#pf-rates h3").evaluate((h) => h === document.activeElement), true);
     for (let i = 0; i < 2; i++) {
@@ -154,6 +160,7 @@ async function seed() {
     const newParty = (await call("/api/masters/full")).parties.find((p) => p.name === "REFRESH NEW PARTY");
     assert.deepEqual(newParty.rates, { [FINISH]: 50 });
     assert.equal(newParty.active, false);
+    assert.equal(newParty.billingStyle, LEGACY, "friendly names do not rename the shared style");
     await page.locator("#partyDrawer .drawer-head button").click();
 
     // A changed configuration invalidates the register's cached entry display too.
@@ -178,6 +185,11 @@ async function seed() {
 
     await page.locator('[data-view="masters"]').click();
     await page.locator('.subtab[data-sub="styles"]').click();
+    await page.locator("#styleSearch").fill("LIST TEST PARTY 34");
+    await page.locator('#styleTable tr[data-style="LIST TEST STYLE"]').waitFor();
+    assert.equal(await page.locator("#styleTable tbody tr").count(), 1);
+    assert.equal(await page.locator("#styleTable tbody td:first-child").textContent(), "LIST TEST STYLE");
+    await page.locator("#styleSearch").fill("");
     await page.locator('#styleTable tr[data-style="LIST TEST STYLE"]').click();
     const list = page.locator("#styleForm .style-party-list");
     const search = page.locator("#style-party-search");
