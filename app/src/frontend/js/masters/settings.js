@@ -91,6 +91,7 @@ async function renderFirmForm(fy) {
   const showBillingStyles = featureToggle("feature-billing-styles", "Billing styles", "Masters → Billing styles subsection (hidden by default)", settings.display.showBillingStyles === true);
 
   const save = el("button", { type: "submit", id: "firm-save", text: "Save settings" });
+  const selectedSection = $("settingsNav").querySelector("a.active")?.getAttribute("href").slice(1);
   const cards = [
     settingsCard("set-firm", "Firm details", [fieldsGrid(firm.nodes)], "Printed on every bill"),
     settingsCard("set-rules", "Bill rules", [fieldsGrid(rules.nodes)]),
@@ -112,7 +113,7 @@ async function renderFirmForm(fy) {
     configFileBlock(settings),
   ];
   form.replaceChildren(...cards, el("div", { class: "save-bar" }, [save, el("div", { class: "form-message message", role: "status" })]));
-  renderSettingsNav(cards);
+  const selectSection = renderSettingsNav(cards, selectedSection);
 
   form.onsubmit = async (event) => {
     event.preventDefault();
@@ -121,6 +122,7 @@ async function renderFirmForm(fy) {
     for (const g of texts) Object.assign(printedTexts, read(g.inputs, TEXT_GROUPS.find(([t]) => t === g.title)[1]));
     const emptyFont = fonts.find(({ node }) => !node.values.length);
     if (emptyFont) {
+      selectSection("set-print");
       formMessage(form, ["Choose at least one font for each fallback list."]);
       emptyFont.node.focus();
       return;
@@ -163,42 +165,30 @@ async function renderFirmForm(fy) {
   };
 }
 
-function renderSettingsNav(cards) {
+function renderSettingsNav(cards, selectedSection) {
   const nav = $("settingsNav");
   const scroller = $("settingsScroll");
-  let pinned = null;
-  let pinTimer = 0;
-  const activate = (id) => links.forEach((l) => l.classList.toggle("active", l.getAttribute("href") === `#${id}`));
+  const select = (id) => {
+    cards.forEach((card) => { card.hidden = card.id !== id; });
+    links.forEach((link) => {
+      const active = link.getAttribute("href") === `#${id}`;
+      link.classList.toggle("active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    scroller.scrollTop = 0;
+  };
   const links = cards.map((card) => {
     const link = el("a", { href: `#${card.id}`, text: card.querySelector("h2").textContent });
     link.addEventListener("click", (event) => {
       event.preventDefault();
-      pinned = card.id;
-      clearTimeout(pinTimer);
-      pinTimer = setTimeout(() => { pinned = null; }, 900);
-      activate(card.id);
-      card.scrollIntoView({ behavior: "smooth", block: "start" });
+      select(card.id);
     });
     return link;
   });
   nav.replaceChildren(...links);
-  // The highlighted link follows the card at the top; at the very bottom the last card wins.
-  let frame = 0;
-  scroller.onscroll = () => {
-    if (pinned) {
-      clearTimeout(pinTimer);
-      pinTimer = setTimeout(() => { pinned = null; }, 160);
-      return;
-    }
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      const top = scroller.getBoundingClientRect().top + 90;
-      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4;
-      const current = atBottom ? cards[cards.length - 1] : [...cards].reverse().find((c) => c.getBoundingClientRect().top <= top) || cards[0];
-      if (current) activate(current.id);
-    });
-  };
-  activate(cards[0]?.id);
+  select(cards.some((card) => card.id === selectedSection) ? selectedSection : cards[0].id);
+  return select;
 }
 
 function formatBytes(bytes) {
