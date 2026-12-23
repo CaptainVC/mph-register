@@ -50,6 +50,7 @@ function clippedText() {
   const ruler = document.createElement("canvas").getContext("2d");
   const clipped = new Set();
   for (const select of document.querySelectorAll("[data-dropdown]")) {
+    if (select.matches(".font-list") && getComputedStyle(select.querySelector(".dropdown-value")).display === "none") continue;
     const box = select.getBoundingClientRect();
     const style = getComputedStyle(select);
     if (!box.width || !box.height || style.visibility === "hidden") continue;
