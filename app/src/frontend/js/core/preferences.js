@@ -53,14 +53,19 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = value;
   document.documentElement.classList.toggle("dark", dark);
   try { localStorage.setItem("mph-theme", value); } catch { /* private mode */ }
-  $("themeSwitch").checked = dark;
+  document.querySelectorAll("#themeSwitch [data-theme]").forEach((btn) => {
+    const active = btn.dataset.theme === value;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
   if (changed) document.dispatchEvent(new CustomEvent("mph-theme"));
 }
 
 async function setThemeChoice(next) {
   const value = next === "dark" ? "dark" : "light";
   const previous = appliedTheme;
-  $("themeSwitch").disabled = true;
+  const buttons = document.querySelectorAll("#themeSwitch [data-theme]");
+  buttons.forEach((btn) => { btn.disabled = true; });
   displayChoices++;
   applyTheme(value);
   try {
@@ -72,10 +77,11 @@ async function setThemeChoice(next) {
     applyTheme(previous);
     toast(`Could not save the dark mode choice: ${error.message}`, "err");
   } finally {
-    $("themeSwitch").disabled = false;
+    buttons.forEach((btn) => { btn.disabled = false; });
   }
 }
-$("themeSwitch").addEventListener("change", () => setThemeChoice($("themeSwitch").checked ? "dark" : "light"));
+document.querySelectorAll("#themeSwitch [data-theme]").forEach((btn) =>
+  btn.addEventListener("click", () => setThemeChoice(btn.dataset.theme)));
 
 // UI features can be hidden or unhidden in Settings.
 function toggleViewFeature(view, show) {
